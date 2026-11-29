@@ -1,0 +1,2 @@
+reference_n,random_seed,independent_seed,correlated_seed,independent_attempt,correlated_attempt,target_prevalence,independent_ps_mean,correlated_ps_mean,min_treatment_rate,max_treatment_rate,min_overlap_width,min_histogram_overlap,max_extreme_ps_fraction,ps_lower_percentile,ps_upper_percentile,propensity_link,propensity_clipping,different_coefficients,fixed_coefficients,intercept_calibrated,interaction_terms,monte_carlo_sample_sizes
+50000,42,42,43,1,1,0.5,0.5,0.5000000000000001,0.2,0.8,0.05,0.3,0.15,0.5,99.5,logistic,none,True,True,True,X1_X2;X3_X6,"500,2500,5000"

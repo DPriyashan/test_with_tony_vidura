@@ -1,0 +1,14 @@
+FIXED DATA-GENERATING EQUATIONS (same for every replication, n, structure)
+========================================================================
+S1 (complex linear)
+mu_1(X) = 23.445 X1 + 13.727 X2 + 25.899 X3 + 21.224 X4 + 3.731 X5 + 29.293 X8 + 23.073 X9 + 23.796 X10 + 4.715 X11 + 14.061 X12
+mu_0(X) = 11.753 X1 + 27.876 X2 + 19.672 X3 + 24.860 X4 + 13.859 X5 + 7.590 X8 + 17.083 X9 + 2.851 X10 + 25.001 X11 + 19.318 X12
+tau(X) = mu_1(X) - mu_0(X)
+
+S2-S4 share the baseline (the 5*x1 term is merged into the X1 coefficient):
+mu_0(X) = 6.523 X1 + -4.562 X2 + -4.800 X3 + 3.392 X4 + 0.871 X5 + -2.753 X8 + 2.518 X9 + -2.363 X10 + -0.800 X11 + -0.490 X12
+S2: tau(X) = 8 X2
+S3: tau(X) = 1 + 2 X2 X5
+S4: tau(X) = X1 + log(1 + exp(X2))
+mu_1(X) = mu_0(X) + tau(X)   for S2-S4
+========================================================================

@@ -1,0 +1,113 @@
+{
+  "created_utc": "2026-11-07T11:38:21.385603+00:00",
+  "project_dir": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML",
+  "datasets_dir": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\Data Generation\\generated_datasets",
+  "design_matrices_dir": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\misspecification\\misspecification_scenarios\\dm",
+  "estimation_output_dir": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\misspecification\\misspecification_scenarios\\estimation_values",
+  "estimator": "StandardScaler + unpenalised LogisticRegression",
+  "model_settings": {
+    "C": "inf",
+    "solver": "lbfgs",
+    "max_iter": 5000,
+    "fit_intercept": true,
+    "random_state": 42
+  },
+  "scenarios": [
+    "S01",
+    "S02",
+    "S03",
+    "S04_1",
+    "S04_2",
+    "S04_3",
+    "S05"
+  ],
+  "scenario_descriptions": {
+    "S01": "All confounders, treatment-only variables and interactions",
+    "S02": "Omit confounder X4",
+    "S03": "Omit treatment-only variable X7",
+    "S04_1": "Omit confounder x confounder interaction (X1_X2)",
+    "S04_2": "Omit confounder x treatment-only interaction (X3_X6)",
+    "S04_3": "Omit all interactions (X1_X2, X3_X6)",
+    "S05": "Add outcome-only variable X8"
+  },
+  "expected_predictors": {
+    "S01": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7",
+      "X1_X2",
+      "X3_X6"
+    ],
+    "S02": [
+      "X1",
+      "X2",
+      "X3",
+      "X5",
+      "X6",
+      "X7",
+      "X1_X2",
+      "X3_X6"
+    ],
+    "S03": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X1_X2",
+      "X3_X6"
+    ],
+    "S04_1": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7",
+      "X3_X6"
+    ],
+    "S04_2": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7",
+      "X1_X2"
+    ],
+    "S04_3": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7"
+    ],
+    "S05": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7",
+      "X8",
+      "X1_X2",
+      "X3_X6"
+    ]
+  },
+  "random_state": 42,
+  "source_dataset_count": 6,
+  "design_matrix_folder_count": 6,
+  "successful_cases": 42,
+  "failed_cases": 0,
+  "sklearn_version": "1.8.0"
+}

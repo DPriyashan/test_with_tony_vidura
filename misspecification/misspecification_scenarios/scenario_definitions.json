@@ -1,0 +1,149 @@
+{
+    "S01": {
+        "label": "Correct specification",
+        "description": "All confounders, treatment-only variables and interactions",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S02": {
+        "label": "Omitting confounders",
+        "description": "Omit confounder X4",
+        "omit_main": [
+            "X4"
+        ],
+        "omit_interactions": [],
+        "add_main": [],
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S03": {
+        "label": "Omitting treatment-only variables",
+        "description": "Omit treatment-only variable X7",
+        "omit_main": [
+            "X7"
+        ],
+        "omit_interactions": [],
+        "add_main": [],
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S04_1": {
+        "label": "Omitting interactions",
+        "description": "Omit confounder x confounder interaction (X1_X2)",
+        "omit_main": [],
+        "omit_interactions": [
+            "X1_X2"
+        ],
+        "add_main": [],
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X3_X6"
+        ]
+    },
+    "S04_2": {
+        "label": "Omitting interactions",
+        "description": "Omit confounder x treatment-only interaction (X3_X6)",
+        "omit_main": [],
+        "omit_interactions": [
+            "X3_X6"
+        ],
+        "add_main": [],
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2"
+        ]
+    },
+    "S04_3": {
+        "label": "Omitting interactions",
+        "description": "Omit all interactions (X1_X2, X3_X6)",
+        "omit_main": [],
+        "omit_interactions": [
+            "X1_X2",
+            "X3_X6"
+        ],
+        "add_main": [],
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": []
+    },
+    "S05": {
+        "label": "Including irrelevant predictors",
+        "description": "Add outcome-only variable X8",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [
+            "X8"
+        ],
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7",
+            "X8"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    }
+}

@@ -1,0 +1,7 @@
+dataset,n_observations,n_scenarios,output_folder,status,error
+dataset_correlated_S1_n2500.csv,2500,7,C:\Users\MCS\Desktop\reserch code\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\misspecification\misspecification_scenarios\dm\cor_S1_2500,Success,
+dataset_correlated_S1_n500.csv,500,7,C:\Users\MCS\Desktop\reserch code\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\misspecification\misspecification_scenarios\dm\cor_S1_500,Success,
+dataset_correlated_S1_n5000.csv,5000,7,C:\Users\MCS\Desktop\reserch code\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\misspecification\misspecification_scenarios\dm\cor_S1_5000,Success,
+dataset_independent_S1_n2500.csv,2500,7,C:\Users\MCS\Desktop\reserch code\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\misspecification\misspecification_scenarios\dm\ind_S1_2500,Success,
+dataset_independent_S1_n500.csv,500,7,C:\Users\MCS\Desktop\reserch code\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\misspecification\misspecification_scenarios\dm\ind_S1_500,Success,
+dataset_independent_S1_n5000.csv,5000,7,C:\Users\MCS\Desktop\reserch code\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\misspecification\misspecification_scenarios\dm\ind_S1_5000,Success,

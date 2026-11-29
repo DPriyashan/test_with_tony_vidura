@@ -1,0 +1,32 @@
+{
+  "created_utc": "2026-11-07T11:38:21.026488+00:00",
+  "dataset": "ind_S1_5000",
+  "source_dataset": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\Data Generation\\generated_datasets\\dataset_independent_S1_n5000.csv",
+  "design_matrix": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\misspecification\\misspecification_scenarios\\dm\\ind_S1_5000\\S04_3.csv",
+  "scenario": "S04_3",
+  "scenario_description": "Omit all interactions (X1_X2, X3_X6)",
+  "predictors": [
+    "X1",
+    "X2",
+    "X3",
+    "X4",
+    "X5",
+    "X6",
+    "X7"
+  ],
+  "estimator": "sklearn Pipeline: StandardScaler + unpenalised LogisticRegression",
+  "model_settings": {
+    "C": "inf",
+    "solver": "lbfgs",
+    "max_iter": 5000,
+    "fit_intercept": true,
+    "random_state": 42
+  },
+  "sklearn_version": "1.8.0",
+  "n_observations": 5000,
+  "n_treated": 2513,
+  "n_control": 2487,
+  "convergence_warnings": [],
+  "model_file": "fitted_models\\ind_S1_5000_S04_3.joblib",
+  "output_dataset": "ind_S1_5000\\S04_3.csv"
+}

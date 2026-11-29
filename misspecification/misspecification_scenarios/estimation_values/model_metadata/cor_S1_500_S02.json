@@ -1,0 +1,33 @@
+{
+  "created_utc": "2026-11-07T11:38:16.007964+00:00",
+  "dataset": "cor_S1_500",
+  "source_dataset": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\Data Generation\\generated_datasets\\dataset_correlated_S1_n500.csv",
+  "design_matrix": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\misspecification\\misspecification_scenarios\\dm\\cor_S1_500\\S02.csv",
+  "scenario": "S02",
+  "scenario_description": "Omit confounder X4",
+  "predictors": [
+    "X1",
+    "X2",
+    "X3",
+    "X5",
+    "X6",
+    "X7",
+    "X1_X2",
+    "X3_X6"
+  ],
+  "estimator": "sklearn Pipeline: StandardScaler + unpenalised LogisticRegression",
+  "model_settings": {
+    "C": "inf",
+    "solver": "lbfgs",
+    "max_iter": 5000,
+    "fit_intercept": true,
+    "random_state": 42
+  },
+  "sklearn_version": "1.8.0",
+  "n_observations": 500,
+  "n_treated": 254,
+  "n_control": 246,
+  "convergence_warnings": [],
+  "model_file": "fitted_models\\cor_S1_500_S02.joblib",
+  "output_dataset": "cor_S1_500\\S02.csv"
+}

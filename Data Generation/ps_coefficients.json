@@ -1,0 +1,95 @@
+{
+  "independent": {
+    "coefficients": {
+      "beta0": 0.008951353015709188,
+      "X1": 0.4095824194223854,
+      "X2": 0.2755513759008209,
+      "X3": 0.44343916796455296,
+      "X4": 0.37894721162374556,
+      "X5": 0.12825320436629487,
+      "X6": 0.49024894065470237,
+      "X7": 0.40445588079614125,
+      "X1_X2": 0.24651607631923844,
+      "X3_X6": 0.08202840816888647
+    },
+    "diagnostics": {
+      "treatment_rate": 0.49906,
+      "treated_n": 24953,
+      "control_n": 25047,
+      "ps_min": 0.009249238802357724,
+      "ps_max": 0.9939712260096075,
+      "ps_p_low": 0.07954677947930867,
+      "ps_p_high": 0.9491469689295013,
+      "ps_mean": 0.5,
+      "ps_sd": 0.212132094385189,
+      "overlap_lower": 0.03385089549469716,
+      "overlap_upper": 0.9761561018676945,
+      "overlap_width": 0.9423052063729974,
+      "overlap_coefficient": 0.6456067250324089,
+      "extreme_ps_fraction": 0.00596,
+      "interaction_corr": 0.9680679462739609
+    },
+    "attempt": 1
+  },
+  "correlated": {
+    "coefficients": {
+      "beta0": 0.03084167835066965,
+      "X1": 0.3609197050803643,
+      "X2": 0.11751012945559865,
+      "X3": 0.10801183474968674,
+      "X4": 0.4356850330044121,
+      "X5": 0.2761429142764176,
+      "X6": 0.1898820920814498,
+      "X7": 0.40071690872744625,
+      "X1_X2": 0.11592304936959368,
+      "X3_X6": 0.15499447742906702
+    },
+    "diagnostics": {
+      "treatment_rate": 0.50026,
+      "treated_n": 25013,
+      "control_n": 24987,
+      "ps_min": 0.023055190731455698,
+      "ps_max": 0.9753538964335806,
+      "ps_p_low": 0.09748666326708653,
+      "ps_p_high": 0.8947832184523434,
+      "ps_mean": 0.5000000000000001,
+      "ps_sd": 0.18009046472467508,
+      "overlap_lower": 0.04814949754385776,
+      "overlap_upper": 0.9498404435599412,
+      "overlap_width": 0.9016909460160835,
+      "overlap_coefficient": 0.6929912657848383,
+      "extreme_ps_fraction": 0.0008,
+      "interaction_corr": 0.9773347303876502
+    },
+    "attempt": 1
+  },
+  "calibration": {
+    "reference_n": 50000,
+    "random_seed": 42,
+    "independent_seed": 42,
+    "correlated_seed": 43,
+    "independent_attempt": 1,
+    "correlated_attempt": 1,
+    "target_prevalence": 0.5,
+    "independent_ps_mean": 0.5,
+    "correlated_ps_mean": 0.5000000000000001,
+    "min_treatment_rate": 0.2,
+    "max_treatment_rate": 0.8,
+    "min_overlap_width": 0.05,
+    "min_histogram_overlap": 0.3,
+    "max_extreme_ps_fraction": 0.15,
+    "ps_lower_percentile": 0.5,
+    "ps_upper_percentile": 99.5,
+    "propensity_link": "logistic",
+    "propensity_clipping": "none",
+    "different_coefficients": true,
+    "fixed_coefficients": true,
+    "intercept_calibrated": true,
+    "interaction_terms": [
+      "X1_X2",
+      "X3_X6"
+    ],
+    "monte_carlo_sample_sizes": "500,2500,5000",
+    "note": "Slopes were randomly generated, the intercept was calibrated, and candidate sets were screened against predefined criteria. Accepted coefficients are fixed within each covariate structure."
+  }
+}

@@ -1,0 +1,8 @@
+scenario_id,main_scenario,description,main_effects,interactions,n_main_effects,n_interactions,n_features
+S01,Correct specification,"All confounders, treatment-only variables and interactions","X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6",7,2,9
+S02,Omitting confounders,Omit confounder X4,"X1, X2, X3, X5, X6, X7","X1_X2, X3_X6",6,2,8
+S03,Omitting treatment-only variables,Omit treatment-only variable X7,"X1, X2, X3, X4, X5, X6","X1_X2, X3_X6",6,2,8
+S04_1,Omitting interactions,Omit confounder x confounder interaction (X1_X2),"X1, X2, X3, X4, X5, X6, X7",X3_X6,7,1,8
+S04_2,Omitting interactions,Omit confounder x treatment-only interaction (X3_X6),"X1, X2, X3, X4, X5, X6, X7",X1_X2,7,1,8
+S04_3,Omitting interactions,"Omit all interactions (X1_X2, X3_X6)","X1, X2, X3, X4, X5, X6, X7",none,7,0,7
+S05,Including irrelevant predictors,Add outcome-only variable X8,"X1, X2, X3, X4, X5, X6, X7, X8","X1_X2, X3_X6",8,2,10
