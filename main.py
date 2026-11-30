@@ -134,7 +134,7 @@ PILOT_CONFIG = {
 BASE_SEED = 42
 
 # Step 2g: reduce concurrent resource usage.
-N_JOBS = 5
+N_JOBS = 4
 
 # Step 2h: the six estimators compared in the study.
 ESTIMATORS = [
