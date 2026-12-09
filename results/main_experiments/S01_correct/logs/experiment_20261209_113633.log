@@ -1,0 +1,15 @@
+2026-12-09 11:36:33,376 | INFO | 
+2026-12-09 11:36:33,376 | INFO | #################################################################
+2026-12-09 11:36:33,377 | INFO | STARTING SCENARIO: S01_correct
+2026-12-09 11:36:33,377 | INFO | #################################################################
+2026-12-09 11:36:33,379 | INFO | Configuration saved to C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct\config\experiment_config.json
+2026-12-09 11:36:48,935 | INFO | Scenario ID: S01
+2026-12-09 11:36:48,938 | INFO | Resolved scenario: S01
+2026-12-09 11:36:48,939 | INFO | Scenario output directory: C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct
+2026-12-09 11:36:48,940 | INFO | Structures: ['independent', 'correlated']
+2026-12-09 11:36:48,942 | INFO | Settings: ['S1', 'S2', 'S3', 'S4']
+2026-12-09 11:36:48,943 | INFO | Sample sizes: [500, 2500, 5000]
+2026-12-09 11:36:48,944 | INFO | Replications: 1
+2026-12-09 11:36:48,948 | INFO | Estimators: ['AIPW', 'X-Learner', 'R-Learner', 'DR-Learner', 'Causal Forest', 'Double ML']
+2026-12-09 11:36:48,950 | INFO | Seed (set once, outside all loops): 42
+2026-12-09 11:36:48,952 | INFO | Parallel jobs: 4

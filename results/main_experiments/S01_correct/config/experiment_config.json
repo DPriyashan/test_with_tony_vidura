@@ -1,0 +1,40 @@
+{
+    "project_root": "C:\\Users\\MCS\\Desktop\\TONY\\test_with_tony_vidura",
+    "run_mode": "all",
+    "structures": [
+        "independent",
+        "correlated"
+    ],
+    "settings": [
+        "S2"
+    ],
+    "sample_sizes": [
+        500,
+        2500,
+        5000
+    ],
+    "replications": 1,
+    "scenarios": [
+        "S01"
+    ],
+    "estimators": [
+        "AIPW",
+        "X-Learner",
+        "R-Learner",
+        "DR-Learner",
+        "Causal Forest",
+        "Double ML"
+    ],
+    "metrics": [
+        "bias",
+        "mse",
+        "rmse",
+        "pehe"
+    ],
+    "base_seed": 42,
+    "seed_note": "Seed set once outside all loops; one generator is reused for all replications. Same seed for every scenario run.",
+    "n_jobs": 4,
+    "created_at": "2026-12-09T11:42:12",
+    "resolved_scenario": "S01_correct",
+    "output_root": "C:\\Users\\MCS\\Desktop\\TONY\\test_with_tony_vidura\\results\\main_experiments\\S01_correct"
+}

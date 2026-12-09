@@ -87,7 +87,7 @@ SCENARIO_SELECTION = [
     "S03",    # Omit treatment-only variable X7
     "S04_1",  # Omit confounder x confounder interaction (X1_X2)
     "S04_2",  # Omit confounder x treatment-only interaction (X3_X6)
-    #"S04_3",  # Omit all interactions
+    "S04_3",  # Omit all interactions
     "S05",    # Add irrelevant outcome-only variable X8
 ]
 
@@ -118,7 +118,7 @@ STRUCTURES = ["independent", "correlated"]
 SETTINGS = ["S1", "S2", "S3", "S4"]
 SAMPLE_SIZES = [500, 2500, 5000]
 
-N_REPLICATIONS = 1000
+N_REPLICATIONS = 1
 
 # Step 2e: used only when RUN_MODE = "pilot".
 PILOT_CONFIG = {

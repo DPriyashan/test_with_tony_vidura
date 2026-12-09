@@ -1,0 +1,31 @@
+{
+    "status": "running",
+    "fingerprint": {
+        "scenario": "S01",
+        "run_mode": "all",
+        "structures": [
+            "independent",
+            "correlated"
+        ],
+        "settings": [
+            "S2"
+        ],
+        "sample_sizes": [
+            500,
+            2500,
+            5000
+        ],
+        "replications": 1,
+        "estimators": [
+            "AIPW",
+            "X-Learner",
+            "R-Learner",
+            "DR-Learner",
+            "Causal Forest",
+            "Double ML"
+        ],
+        "base_seed": 42
+    },
+    "updated_at": "2026-12-09T11:42:12",
+    "started_at": "2026-12-09T11:42:12"
+}
