@@ -131,7 +131,7 @@ STRUCTURES = ["independent", "correlated"]
 SETTINGS = ["S2"]
 SAMPLE_SIZES = [500, 2500, 5000]
 
-N_REPLICATIONS = 1
+N_REPLICATIONS = 1000
 
 # Step 2e: used only when RUN_MODE = "pilot".
 PILOT_CONFIG = {
