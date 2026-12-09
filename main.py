@@ -35,7 +35,18 @@ results/main_experiments/
     S05_add_X8/
     combined/          (all scenarios together, for cross-scenario figures)
 
-Each scenario has its own config, metrics, figures, and logs.
+Each scenario has its own config, metrics, figures, logs and checkpoints.
+
+Timing and checkpoints
+----------------------
+* Wall-clock time is logged for the simulation, saving and figure steps of
+  each scenario, and for the whole run. results/main_experiments/
+  timing_summary.csv lists the time of every scenario.
+* After each scenario a checkpoint (checkpoints/scenario_status.json) is
+  written. If the run crashes, run main.py again: finished scenarios are
+  skipped and the run continues from the first unfinished one. A scenario that
+  was interrupted is re-run from its start with the same seed, so results are
+  identical to an uninterrupted run. Set FORCE_RERUN = True to redo everything.
 """
 
 from __future__ import annotations
@@ -43,7 +54,9 @@ from __future__ import annotations
 import importlib
 import json
 import logging
+import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -115,7 +128,7 @@ STRUCTURES = ["independent", "correlated"]
 #   S1 complex linear | S2 tau = 8*x2 | S3 tau = 1 + 2*x2*x5 |
 #   S4 tau = x1 + log(1 + exp(x2)).  Each setting multiplies the run time.
 # Keep this list AND its order identical on every computer.
-SETTINGS = ["S1", "S2", "S3", "S4"]
+SETTINGS = ["S2"]
 SAMPLE_SIZES = [500, 2500, 5000]
 
 N_REPLICATIONS = 1
@@ -123,7 +136,7 @@ N_REPLICATIONS = 1
 # Step 2e: used only when RUN_MODE = "pilot".
 PILOT_CONFIG = {
     "structures": ["independent", "correlated"],
-    "settings": ["S1", "S2", "S3", "S4"],
+    "settings": ["S2"],
     "sample_sizes": [500],
     "replications": 5,
 }
@@ -135,6 +148,11 @@ BASE_SEED = 42
 
 # Step 2g: reduce concurrent resource usage.
 N_JOBS = 4
+
+# Step 2g-2: checkpoint control.
+# False = skip scenarios already finished with the SAME settings (resume).
+# True  = ignore checkpoints and re-run every selected scenario.
+FORCE_RERUN = False
 
 # Step 2h: the six estimators compared in the study.
 ESTIMATORS = [
@@ -171,6 +189,7 @@ def create_scenario_directories(
         "metrics": scenario_root / "metrics",
         "figures": scenario_root / "figures",
         "logs": scenario_root / "logs",
+        "checkpoints": scenario_root / "checkpoints",
     }
 
     # Step 3c: create them (no error if they already exist).
@@ -178,6 +197,152 @@ def create_scenario_directories(
         path.mkdir(parents=True, exist_ok=True)
 
     return folders
+
+
+# ============================================================
+# 3b. TIMING AND CHECKPOINT HELPERS
+# ============================================================
+
+STATUS_FILE_NAME = "scenario_status.json"
+
+
+def format_duration(seconds: float) -> str:
+    """Return seconds as 'Hh MMm SSs'."""
+
+    seconds = int(round(seconds))
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+
+    return f"{hours}h {minutes:02d}m {secs:02d}s"
+
+
+def write_json_atomic(path: Path, data: dict) -> None:
+    """Write JSON safely: a crash mid-write cannot corrupt the old file."""
+
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+
+    with tmp_path.open("w", encoding="utf-8") as file:
+        json.dump(data, file, indent=4)
+        file.flush()
+        os.fsync(file.fileno())
+
+    os.replace(tmp_path, path)
+
+
+def design_fingerprint(config: dict, scenario_id: str) -> dict:
+    """Everything that decides the data stream and results of a scenario."""
+
+    return {
+        "scenario": scenario_id,
+        "run_mode": config["run_mode"],
+        "structures": config["structures"],
+        "settings": config["settings"],
+        "sample_sizes": config["sample_sizes"],
+        "replications": config["replications"],
+        "estimators": config["estimators"],
+        "base_seed": config["base_seed"],
+    }
+
+
+def read_status(checkpoint_dir: Path) -> dict | None:
+    """Read a scenario's checkpoint; None if missing or unreadable."""
+
+    status_file = checkpoint_dir / STATUS_FILE_NAME
+
+    if not status_file.is_file():
+        return None
+
+    try:
+        with status_file.open(encoding="utf-8") as file:
+            return json.load(file)
+    except (json.JSONDecodeError, OSError):
+        logging.warning("Unreadable checkpoint %s; ignoring it.", status_file)
+        return None
+
+
+def write_status(
+    checkpoint_dir: Path,
+    fingerprint: dict,
+    status: str,
+    **extra,
+) -> None:
+    """Save the scenario's checkpoint (running / completed / failed)."""
+
+    write_json_atomic(
+        checkpoint_dir / STATUS_FILE_NAME,
+        {
+            "status": status,
+            "fingerprint": fingerprint,
+            "updated_at": datetime.now().isoformat(timespec="seconds"),
+            **extra,
+        },
+    )
+
+
+def scenario_is_complete(
+    folders: dict[str, Path],
+    fingerprint: dict,
+) -> bool:
+    """True if this scenario already finished with the same settings."""
+
+    status = read_status(folders["checkpoints"])
+
+    if status is None:
+        return False
+
+    if status.get("status") == "running":
+        logging.warning(
+            "Previous run of this scenario was interrupted; "
+            "it will be re-run from its start."
+        )
+        return False
+
+    if status.get("status") != "completed":
+        return False
+
+    if status.get("fingerprint") != fingerprint:
+        logging.warning(
+            "Saved results used different settings; re-running this scenario."
+        )
+        return False
+
+    return (folders["metrics"] / "all_metrics_long.csv").is_file()
+
+
+def write_timing_summary() -> Path | None:
+    """Collect every scenario's timing into one CSV."""
+
+    rows = []
+
+    for scenario_id, folder_name in SCENARIO_FOLDERS.items():
+        status = read_status(OUTPUT_ROOT / folder_name / "checkpoints")
+
+        if status is None:
+            continue
+
+        rows.append(
+            {
+                "scenario": scenario_id,
+                "folder": folder_name,
+                "status": status.get("status"),
+                "started_at": status.get("started_at"),
+                "finished_at": status.get("finished_at"),
+                "simulation_seconds": status.get("simulation_seconds"),
+                "figures_seconds": status.get("figures_seconds"),
+                "total_seconds": status.get("total_seconds"),
+                "total_hms": status.get("total_hms"),
+            }
+        )
+
+    if not rows:
+        return None
+
+    timing_csv = OUTPUT_ROOT / "timing_summary.csv"
+    pd.DataFrame(rows).to_csv(timing_csv, index=False)
+
+    logging.info("Timing summary saved to %s", timing_csv)
+
+    return timing_csv
 
 
 # ============================================================
@@ -566,78 +731,165 @@ def main() -> None:
     logging.info("Selected scenarios: %s", SCENARIO_SELECTION)
     logging.info("Estimators: %s", ESTIMATORS)
     logging.info("Seed set once, outside all loops: %s", BASE_SEED)
+    logging.info("Force re-run (ignore checkpoints): %s", FORCE_RERUN)
 
-    # Step 11c: run each selected scenario separately. The seed is NOT
-    # changed between scenarios, so every scenario sees the same datasets.
-    for scenario_id in config["scenarios"]:
-        # Descriptive folder name for this scenario.
-        scenario_name = SCENARIO_FOLDERS[scenario_id]
+    # Step 11c: start the overall timer.
+    run_start = time.perf_counter()
 
-        # Ensure the folder name is a simple directory name.
-        scenario_name = Path(scenario_name).name
+    try:
+        # Step 11d: run each selected scenario separately. The seed is NOT
+        # changed between scenarios, so every scenario sees the same datasets.
+        for scenario_id in config["scenarios"]:
+            # Descriptive folder name for this scenario.
+            scenario_name = SCENARIO_FOLDERS[scenario_id]
 
-        folders = create_scenario_directories(scenario_name)
+            # Ensure the folder name is a simple directory name.
+            scenario_name = Path(scenario_name).name
 
-        configure_logging(folders["logs"])
+            folders = create_scenario_directories(scenario_name)
 
-        logging.info("")
-        logging.info("#" * 65)
-        logging.info("STARTING SCENARIO: %s", scenario_name)
-        logging.info("#" * 65)
+            configure_logging(folders["logs"])
 
-        # Step 11d: save this scenario's configuration.
-        scenario_config = {
-            **config,
-            "scenarios": [scenario_id],
-            "resolved_scenario": scenario_name,
-            "output_root": str(folders["root"]),
-        }
+            scenario_config = {
+                **config,
+                "scenarios": [scenario_id],
+                "resolved_scenario": scenario_name,
+                "output_root": str(folders["root"]),
+            }
 
-        save_config(scenario_config, folders["config"])
+            fingerprint = design_fingerprint(scenario_config, scenario_id)
 
-        try:
-            # Step 11e: run the Monte Carlo study for this scenario.
-            results = run_one_scenario(
-                config=scenario_config,
-                scenario_id=scenario_id,
-                scenario_name=scenario_name,
-                scenario_root=folders["root"],
+            # Step 11e: checkpoint resume - skip a scenario that is finished.
+            if not FORCE_RERUN and scenario_is_complete(folders, fingerprint):
+                done = read_status(folders["checkpoints"]) or {}
+                logging.info(
+                    "SKIPPING %s: already completed (%s). "
+                    "Set FORCE_RERUN = True to run it again.",
+                    scenario_name,
+                    done.get("total_hms", "time not recorded"),
+                )
+                continue
+
+            logging.info("")
+            logging.info("#" * 65)
+            logging.info("STARTING SCENARIO: %s", scenario_name)
+            logging.info("#" * 65)
+
+            # Step 11f: save this scenario's configuration.
+            save_config(scenario_config, folders["config"])
+
+            # Step 11g: mark the scenario as running (crash marker) and time it.
+            started_at = datetime.now().isoformat(timespec="seconds")
+            scenario_start = time.perf_counter()
+
+            write_status(
+                folders["checkpoints"],
+                fingerprint,
+                "running",
+                started_at=started_at,
             )
 
-            # Step 11f: save its metrics and draw its figures.
-            summary_csv = save_returned_results(
-                results,
-                folders["metrics"],
-            )
+            try:
+                # Step 11h: run the Monte Carlo study for this scenario.
+                sim_start = time.perf_counter()
 
-            make_figures(
-                summary_csv,
-                folders["figures"],
-            )
+                results = run_one_scenario(
+                    config=scenario_config,
+                    scenario_id=scenario_id,
+                    scenario_name=scenario_name,
+                    scenario_root=folders["root"],
+                )
 
-            logging.info(
-                "SCENARIO COMPLETED: %s",
-                scenario_name,
-            )
-            logging.info(
-                "Outputs saved under: %s",
-                folders["root"],
-            )
+                simulation_seconds = time.perf_counter() - sim_start
 
-        except Exception:
-            logging.exception(
-                "SCENARIO FAILED: %s. "
-                "Previously saved scenario folders are retained.",
-                scenario_name,
-            )
-            raise
+                logging.info(
+                    "Simulation time for %s: %s",
+                    scenario_name,
+                    format_duration(simulation_seconds),
+                )
 
-    # Step 11g: combine all finished scenarios for the cross-scenario figures.
-    combine_scenario_results()
+                # Step 11i: save its metrics and draw its figures.
+                summary_csv = save_returned_results(
+                    results,
+                    folders["metrics"],
+                )
 
-    logging.info("=" * 65)
-    logging.info("ALL SELECTED SCENARIOS COMPLETED")
-    logging.info("=" * 65)
+                fig_start = time.perf_counter()
+
+                make_figures(
+                    summary_csv,
+                    folders["figures"],
+                )
+
+                figures_seconds = time.perf_counter() - fig_start
+
+                # Step 11j: save the finished checkpoint with timings.
+                total_seconds = time.perf_counter() - scenario_start
+
+                write_status(
+                    folders["checkpoints"],
+                    fingerprint,
+                    "completed" if summary_csv is not None
+                    else "finished_without_metrics",
+                    started_at=started_at,
+                    finished_at=datetime.now().isoformat(timespec="seconds"),
+                    simulation_seconds=round(simulation_seconds, 2),
+                    figures_seconds=round(figures_seconds, 2),
+                    total_seconds=round(total_seconds, 2),
+                    total_hms=format_duration(total_seconds),
+                )
+
+                logging.info(
+                    "SCENARIO COMPLETED: %s | total time %s "
+                    "(simulation %s, figures %s)",
+                    scenario_name,
+                    format_duration(total_seconds),
+                    format_duration(simulation_seconds),
+                    format_duration(figures_seconds),
+                )
+                logging.info(
+                    "Outputs saved under: %s",
+                    folders["root"],
+                )
+
+            except Exception as error:
+                elapsed = time.perf_counter() - scenario_start
+
+                write_status(
+                    folders["checkpoints"],
+                    fingerprint,
+                    "failed",
+                    started_at=started_at,
+                    failed_at=datetime.now().isoformat(timespec="seconds"),
+                    total_seconds=round(elapsed, 2),
+                    total_hms=format_duration(elapsed),
+                    error=repr(error),
+                )
+
+                logging.exception(
+                    "SCENARIO FAILED after %s: %s. "
+                    "Previously saved scenario folders are retained. "
+                    "Run main.py again to resume from this scenario.",
+                    format_duration(elapsed),
+                    scenario_name,
+                )
+                raise
+
+        # Step 11k: combine all finished scenarios for the cross-scenario figures.
+        combine_scenario_results()
+
+        logging.info("=" * 65)
+        logging.info("ALL SELECTED SCENARIOS COMPLETED")
+        logging.info("=" * 65)
+
+    finally:
+        # Step 11l: always report the overall time, even after a crash.
+        write_timing_summary()
+
+        logging.info(
+            "TOTAL RUN TIME (this session): %s",
+            format_duration(time.perf_counter() - run_start),
+        )
 
 
 if __name__ == "__main__":

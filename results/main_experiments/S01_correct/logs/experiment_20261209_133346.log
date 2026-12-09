@@ -1,0 +1,18 @@
+2026-12-09 13:33:46,610 | WARNING | Previous run of this scenario was interrupted; it will be re-run from its start.
+2026-12-09 13:33:46,611 | INFO | 
+2026-12-09 13:33:46,611 | INFO | #################################################################
+2026-12-09 13:33:46,612 | INFO | STARTING SCENARIO: S01_correct
+2026-12-09 13:33:46,613 | INFO | #################################################################
+2026-12-09 13:33:46,619 | INFO | Configuration saved to C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct\config\experiment_config.json
+2026-12-09 13:34:16,539 | INFO | Scenario ID: S01
+2026-12-09 13:34:16,541 | INFO | Resolved scenario: S01
+2026-12-09 13:34:16,541 | INFO | Scenario output directory: C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct
+2026-12-09 13:34:16,542 | INFO | Structures: ['independent', 'correlated']
+2026-12-09 13:34:16,542 | INFO | Settings: ['S2']
+2026-12-09 13:34:16,543 | INFO | Sample sizes: [500, 2500, 5000]
+2026-12-09 13:34:16,543 | INFO | Replications: 1
+2026-12-09 13:34:16,543 | INFO | Estimators: ['AIPW', 'X-Learner', 'R-Learner', 'DR-Learner', 'Causal Forest', 'Double ML']
+2026-12-09 13:34:16,544 | INFO | Seed (set once, outside all loops): 42
+2026-12-09 13:34:16,544 | INFO | Parallel jobs: 4
+2026-12-09 13:34:45,429 | INFO | Timing summary saved to C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\timing_summary.csv
+2026-12-09 13:34:45,429 | INFO | TOTAL RUN TIME (this session): 0h 00m 59s
