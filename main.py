@@ -86,20 +86,20 @@ RUN_MODE = "all"
 
 SCENARIO_SELECTION = [
     "S01",    # Correct propensity-score model
-    #"S02",    # Omit confounder X4
-    #"S03",    # Omit treatment-only variable X7
-    #"S04_1",  # Omit confounder x confounder interaction (X1_X2)
-    #"S04_2",  # Omit confounder x treatment-only interaction (X3_X6)
-    #"S04_3",  # Omit all interactions
-    #"S05",    # Add irrelevant outcome-only variable X8
-    #"S06_1",  # Add incorrect interaction X3_X4
-    #"S06_2",  # Add incorrect interaction X6_X7
-    #"S07",    # Add quadratic terms X1^2, X2^2 (functional form)
-    #"S08_1",  # Random-forest propensity model
-    #"S08_2",  # SVM propensity model
-    #"S09_1_RF", "S09_1_SVM",  # Omit X4 + RF / SVM
-    #"S09_2_RF", "S09_2_SVM",  # Omit X1_X2 + RF / SVM
-    #"S09_3_RF", "S09_3_SVM",  # Quadratic terms + RF / SVM
+    "S02",    # Omit confounder X4
+    "S03",    # Omit treatment-only variable X7
+    "S04_1",  # Omit confounder x confounder interaction (X1_X2)
+    "S04_2",  # Omit confounder x treatment-only interaction (X3_X6)
+    "S04_3",  # Omit all interactions
+    "S05",    # Add irrelevant outcome-only variable X8
+    "S06_1",  # Add incorrect interaction X3_X4
+    "S06_2",  # Add incorrect interaction X6_X7
+    "S07",    # Add quadratic terms X1^2, X2^2 (functional form)
+    "S08_1",  # Random-forest propensity model
+    "S08_2",  # SVM propensity model
+    "S09_1_RF", "S09_1_SVM",  # Omit X4 + RF / SVM
+    "S09_2_RF", "S09_2_SVM",  # Omit X1_X2 + RF / SVM
+    "S09_3_RF", "S09_3_SVM",  # Quadratic terms + RF / SVM
 ]
 
 # Step 2c: output folder name for each scenario ID (IDs come from
