@@ -140,7 +140,11 @@ STRUCTURES = ["independent", "correlated"]
 SETTINGS = ["S2"]          # the thesis uses outcome setting S2 only
 SAMPLE_SIZES = [500, 2500, 5000]
 
-N_REPLICATIONS = 2       # test value; use 1000 for the final study
+<<<<<<< HEAD
+N_REPLICATIONS = 1000      # test value; use 1000 for the final study
+=======
+N_REPLICATIONS = 1000
+>>>>>>> fde34c403c2b6c50f1f20129140fbd42fd551886
 
 # Step 2e: used only when RUN_MODE = "pilot".
 PILOT_CONFIG = {
