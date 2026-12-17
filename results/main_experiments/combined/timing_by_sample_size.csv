@@ -1,0 +1,4 @@
+n,mean_seconds_per_replication,mean_tuning_seconds,mean_fit_all_seconds,share_tuning_%
+500,7.8,0.0,7.8,0.0
+2500,25.0,0.0,25.0,0.0
+5000,42.7,0.0,42.7,0.0

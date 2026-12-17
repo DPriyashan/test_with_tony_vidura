@@ -29,6 +29,37 @@ Run:
 
 target_mcse is the largest acceptable Monte Carlo standard error for RMSE
 (default 0.05).
+
+WHERE TO SAVE IT
+----------------
+    project_root/simulation/mcse_report.py
+
+PURPOSE
+-------
+Shows whether the number of replications is large enough. It reports, for each
+design cell, the Monte Carlo standard error of RMSE, MSE, PEHE and bias, and
+how many replications would be needed for a chosen target. Used to justify
+the number of replications in the thesis.
+
+HOW IT CONNECTS TO THE OTHER SCRIPTS
+------------------------------------
+  Reads      all_metrics_long.csv (with the sd_*, mcse_*, mc_lower_*, mc_upper_*
+             columns that metrics.aggregate_replicate_metrics writes).
+  Called by  compare_scenarios.py (step 5) and can be run alone:
+             python -m simulation.mcse_report [metrics.csv] [output_dir] [target]
+  Writes     mcse_*.csv, mcse_summary.csv and mcse_report.txt.
+
+WHAT THIS CODE DOES NOT DO
+--------------------------
+  * It does not recompute any metric; it only reads and tabulates.
+  * It stops with an error if an old metrics file lacks the MCSE columns.
+
+FUNCTION MAP
+------------
+  load_metrics            read and check the file
+  measure_table           mean, SD, MCSE and 95% interval for one measure
+  replications_for_target replications needed for the target RMSE precision
+  build_report            writes all tables and the text report
 """
 
 from __future__ import annotations

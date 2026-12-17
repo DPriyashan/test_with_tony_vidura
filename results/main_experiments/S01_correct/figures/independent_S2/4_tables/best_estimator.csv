@@ -1,0 +1,4 @@
+n,misspecification,best_estimator,best_rmse,worst_estimator,worst_rmse
+500,S01,Double ML,1.7109422208868228,R-Learner,7.4718490468596706
+2500,S01,Double ML,0.5614780293739927,R-Learner,8.686268357116461
+5000,S01,Double ML,0.2854425384327962,R-Learner,6.888240716375925

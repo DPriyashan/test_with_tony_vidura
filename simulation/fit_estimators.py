@@ -21,10 +21,64 @@ Interface expected by run_monte_carlo.py:
     fit_all_estimators(X, D, Y, ps_hat, random_state, scenario)
 where `scenario` is a key of SCENARIO_DEFINITIONS in
 misspecification/build_ps_scenarios.py (e.g. "S02" or "S04_1").
+
+WHERE TO SAVE IT
+----------------
+    project_root/simulation/fit_estimators.py
+
+NOTE: the first lines of this docstring say "four estimators"; the file now
+fits SIX (AIPW, X-, R-, DR-Learner, Causal Forest, Double ML).
+
+PURPOSE
+-------
+The bridge between the simulation and the estimators. For ONE replicate it
+builds every estimator with the same settings, fits it, and returns each
+estimator's CATE estimate for every person. It also checks that the scenario
+definitions in two files agree, and times each estimator.
+
+HOW INPUTS ARRIVE
+-----------------
+run_monte_carlo.run_one_replicate passes:
+    X             covariates X1-X12 (DataFrame)
+    D, Y          treatment (0/1) and observed outcome
+    ps_hat        estimated propensity score for the scenario (used by AIPW)
+    random_state  the replication's fit seed
+    scenario      scenario ID, e.g. "S02"
+    forest_params tuned n_estimators / min_samples_leaf / max_features
+The true PS and true CATE never come in here.
+
+HOW IT CONNECTS TO THE OTHER SCRIPTS
+------------------------------------
+  Called by   simulation/run_monte_carlo.py (run_one_replicate)
+  Calls       estimators/classical/aipw.py        estimate_aipw
+              estimators/causal_ml/x_learner.py, r_learner.py, dr_learner.py,
+              causal_forest.py, double_ml.py      the five learner classes
+                                                  (each: fit(X, D, Y), predict_cate(X))
+  Checks      estimators/causal_ml/_ps_wrapper.py (PS_SCENARIOS, MODEL_CLASS_BY_SCENARIO)
+              against misspecification/build_ps_scenarios.py
+              (SCENARIO_DEFINITIONS, working_ps_terms); stops if they differ.
+  Result goes to   run_monte_carlo.py, then metrics.py (compared with CATE_true).
+
+WHAT THIS CODE DOES NOT DO
+--------------------------
+  * It does not compute metrics, generate data, or tune hyperparameters.
+  * It does not choose the PS scenario or estimate ps_hat (run_monte_carlo.py does).
+  * The causal-ML learners do not reuse ps_hat: each fits its own PS model.
+  * Confidence intervals are off in the main study (ci_native / ci_bootstrap
+    are switched off in run_monte_carlo.py).
+
+FUNCTION MAP
+------------
+  _scenario_terms      PS terms for a scenario, checked against _ps_wrapper.py
+  _prepare_covariates  turns X into a validated DataFrame
+  _aipw_cate           runs AIPW and returns its CATE per row
+  _bootstrap_interval  optional bootstrap confidence interval (not used by default)
+  fit_all_estimators   fits the six estimators, times them, returns the CATEs
 """
 
 from pathlib import Path
 import sys
+import time
 
 import numpy as np
 import pandas as pd
@@ -45,7 +99,9 @@ from estimators.causal_ml.r_learner import RLearnerEstimator
 from estimators.causal_ml.dr_learner import DRLearnerEstimator
 from estimators.causal_ml.causal_forest import CausalForestEstimator
 from estimators.causal_ml.double_ml import DoubleMLEstimator
-from estimators.causal_ml._ps_wrapper import PS_SCENARIOS, OUTCOME_FEATURES
+from estimators.causal_ml._ps_wrapper import (
+    PS_SCENARIOS, OUTCOME_FEATURES, MODEL_CLASS_BY_SCENARIO,
+)
 from misspecification.build_ps_scenarios import (
     SCENARIO_DEFINITIONS,
     working_ps_terms,
@@ -90,6 +146,15 @@ def _scenario_terms(scenario):
             "and _ps_wrapper.PS_SCENARIOS.\n"
             f"build_ps_scenarios: {terms}\n"
             f"_ps_wrapper:        {registered}"
+        )
+
+    expected_class = SCENARIO_DEFINITIONS[scenario]["model_class"]
+    registered_class = MODEL_CLASS_BY_SCENARIO.get(scenario, "logit")
+
+    if registered_class != expected_class:
+        raise ValueError(
+            f"PS model class for {scenario} differs: build_ps_scenarios="
+            f"{expected_class!r}, _ps_wrapper={registered_class!r}."
         )
 
     return scenario, terms
@@ -216,6 +281,7 @@ def fit_all_estimators(
     ci_alpha=0.05,
     ci_native=False,
     forest_params=None,
+    timings=None,
 ):
     """
     Fit AIPW, X-, R-, DR-Learner, Causal Forest and Double ML for one replicate.
@@ -254,6 +320,10 @@ def fit_all_estimators(
         simulation/tuning.py). None keeps each estimator's own defaults.
     ci_alpha : float
         1 - confidence level (0.05 gives 95% intervals).
+    timings : dict or None
+        If a dict is given, it is filled with the seconds each estimator
+        took ({"AIPW": 1.2, "X-Learner": 3.4, ...}; includes its own
+        propensity-model fit). Does not change the returned values.
 
     Returns
     -------
@@ -300,7 +370,10 @@ def fit_all_estimators(
 
     forest_params = dict(forest_params or {})
 
+    _t0 = time.perf_counter()
     results["AIPW"] = _aipw_cate(X_df, D, Y, ps_hat, seed, forest_params)
+    if timings is not None:
+        timings["AIPW"] = time.perf_counter() - _t0
 
     # ---- Causal-ML learners: fit their own scenario PS ---------------
     # They receive the full X1-X12; their outcome / CATE models drop
@@ -324,6 +397,7 @@ def fit_all_estimators(
         ("Double ML", DoubleMLEstimator(
             **learner_args, with_inference=ci_native)),
     ):
+        _t0 = time.perf_counter()
         learner.fit(X_df, D, Y)
 
         # Built-in confidence interval (Causal Forest and Double ML only).
@@ -339,6 +413,9 @@ def fit_all_estimators(
             )
 
         results[est_name] = learner.predict_cate(X_df)
+
+        if timings is not None:
+            timings[est_name] = time.perf_counter() - _t0
 
     # ---- Final validation --------------------------------------------
     for est_name in ESTIMATOR_NAMES:

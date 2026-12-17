@@ -75,21 +75,67 @@ using a finite number of replications. It shrinks like 1 / sqrt(R).
 Important:
     CI metrics are calculated only when both ci_lower and ci_upper
     are supplied. This module does not generate confidence intervals.
+
+WHERE TO SAVE IT
+----------------
+    project_root/simulation/metrics.py
+
+PURPOSE
+-------
+The scoring rules. Given the true CATE and an estimator's CATE estimates it
+computes the per-replication errors, and it aggregates them across the
+replications of a cell, with Monte Carlo uncertainty.
+
+HOW IT CONNECTS TO THE OTHER SCRIPTS
+------------------------------------
+  Called by  simulation/run_monte_carlo.py:
+               compute_replicate_metrics  once per replication and estimator
+               aggregate_replicate_metrics once per cell and estimator
+  Output feeds   plots.py, mcse_report.py, compare_scenarios.py (through the
+                 columns of all_metrics_long.csv, e.g. rmse, mean_bias,
+                 sd_*, mcse_*, mc_lower_*, mc_upper_*).
+  Needs      nothing else from the project (only numpy).
+
+WHAT THIS CODE DOES NOT DO
+--------------------------
+  * It does not fit models, generate data or draw figures.
+  * It does not make confidence intervals; coverage and width are only computed
+    when intervals are supplied (they are off in the main study).
+  * Per replication RMSE and PEHE are the same number (see the note above).
+
+FUNCTION MAP
+------------
+  _validate_cate_inputs, _validate_interval_inputs   input checks
+  bias, mse, rmse, pehe, coverage, ci_width           single metrics
+  compute_replicate_metrics                           all metrics of one replication
+  monte_carlo_summary                                 mean, SD, MCSE, 95% interval
+  replications_needed                                 R for a target MCSE
+  aggregate_replicate_metrics                         one row per cell and estimator
 """
 
-import numpy as np
+import numpy as np   # built-in library: arrays, mean, sqrt, isfinite, ...
+
+# Notation used in the comments below:
+#   cate_true = true effect of each person (tau), known because we simulate the data
+#   cate_hat  = the estimator's estimate for each person
+#   error     = cate_hat - cate_true  (positive = the estimator over-estimates)
 
 
 # ============================================================
 # 1. VALIDATION
 # ============================================================
+# Small private helpers (the leading underscore means "used only in this file").
+# They stop the run early, with a clear message, if the inputs are wrong,
+# instead of giving silently wrong numbers.
 
 def _validate_cate_inputs(cate_true, cate_hat):
     """Return validated one-dimensional float arrays."""
 
+    # Step 1: turn both inputs into flat float arrays (one number per person).
     cate_true = np.asarray(cate_true, dtype=float).ravel()
     cate_hat = np.asarray(cate_hat, dtype=float).ravel()
 
+    # Step 2: not empty, same length, and no NaN / infinite values.
     if cate_true.size == 0:
         raise ValueError(
             "cate_true and cate_hat must not be empty."
@@ -119,6 +165,8 @@ def _validate_cate_inputs(cate_true, cate_hat):
 def _validate_interval_inputs(cate_true, ci_lower, ci_upper):
     """Validate individual-level confidence interval bounds."""
 
+    # (Only used when confidence intervals are supplied; they are off in the
+    # main study.) Checks: same length as cate_true, finite, lower <= upper.
     ci_lower = np.asarray(ci_lower, dtype=float).ravel()
     ci_upper = np.asarray(ci_upper, dtype=float).ravel()
 
@@ -156,6 +204,12 @@ def _validate_interval_inputs(cate_true, ci_lower, ci_upper):
 # 2. INDIVIDUAL METRIC FUNCTIONS
 # ============================================================
 
+# These single-metric functions are the textbook formulas. They are not called
+# by the simulation directly (compute_replicate_metrics below repeats the same
+# calculations in one pass) but are useful for checking and for stand-alone use.
+
+# Bias = average of (cate_hat - cate_true). Positive = over-estimates on average,
+# negative = under-estimates. Errors of opposite sign can cancel out.
 def bias(cate_true, cate_hat):
     """Calculate mean signed CATE estimation error."""
 
@@ -166,6 +220,8 @@ def bias(cate_true, cate_hat):
     return float(np.mean(cate_hat - cate_true))
 
 
+# MSE = average of (error squared). Squaring stops positive and negative errors
+# cancelling and punishes large errors more.
 def mse(cate_true, cate_hat):
     """Calculate mean squared CATE estimation error."""
 
@@ -176,12 +232,15 @@ def mse(cate_true, cate_hat):
     return float(np.mean((cate_hat - cate_true) ** 2))
 
 
+# RMSE = square root of MSE. Same units as the CATE, so easier to read.
 def rmse(cate_true, cate_hat):
     """Calculate root mean squared CATE estimation error."""
 
     return float(np.sqrt(mse(cate_true, cate_hat)))
 
 
+# PEHE (Precision in Estimation of Heterogeneous Effect) = sqrt(mean squared
+# error of the individual effects). With known true CATEs it equals RMSE.
 def pehe(cate_true, cate_hat):
     """
     Calculate individual-level PEHE.
@@ -192,6 +251,8 @@ def pehe(cate_true, cate_hat):
     return float(np.sqrt(mse(cate_true, cate_hat)))
 
 
+# Coverage = share of people whose TRUE effect lies inside their confidence
+# interval. For 95% intervals it should be close to 0.95. (Off in the main study.)
 def coverage(cate_true, ci_lower, ci_upper):
     """
     Calculate empirical individual-level CATE interval coverage.
@@ -218,6 +279,8 @@ def coverage(cate_true, ci_lower, ci_upper):
         cate_true, ci_lower, ci_upper
     )
 
+    # True where the true effect is inside [lower, upper]; the mean of these
+    # True/False values is the proportion inside.
     inside = (
         (cate_true >= ci_lower)
         & (cate_true <= ci_upper)
@@ -226,6 +289,7 @@ def coverage(cate_true, ci_lower, ci_upper):
     return float(np.mean(inside))
 
 
+# Average length of the intervals: narrower = more precise (if coverage is fine).
 def ci_width(ci_lower, ci_upper):
     """Calculate mean individual-level confidence interval width."""
 
@@ -266,6 +330,9 @@ def ci_width(ci_lower, ci_upper):
 # 3. PER-REPLICATE METRICS
 # ============================================================
 
+# Called by run_monte_carlo.run_one_replicate for every estimator in every
+# replication. Input: the true and estimated CATE of the n people of ONE dataset.
+# Output: a dictionary with ONE number per metric for that replication.
 def compute_replicate_metrics(
     cate_true,
     cate_hat,
@@ -299,15 +366,22 @@ def compute_replicate_metrics(
             coverage, ci_width
     """
 
+    # Step 1: intervals must come as a pair, or not at all.
     if (ci_lower is None) != (ci_upper is None):
         raise ValueError(
             "Provide both ci_lower and ci_upper, or neither."
         )
 
+    # Step 2: check the inputs.
     cate_true, cate_hat = _validate_cate_inputs(
         cate_true, cate_hat
     )
 
+    # Step 3: the error of each person, then the summary numbers.
+    #   bias     = mean of the errors (signed)
+    #   abs_bias = |bias| of this replication
+    #   mse      = mean of the squared errors
+    #   rmse     = sqrt(mse);  pehe = the same number (see the note above)
     error = cate_hat - cate_true
     mse_value = float(np.mean(error ** 2))
     rmse_value = float(np.sqrt(mse_value))
@@ -320,6 +394,7 @@ def compute_replicate_metrics(
         "pehe": rmse_value,
     }
 
+    # Step 4: coverage and width, only if intervals were supplied.
     if ci_lower is not None:
         ci_lower, ci_upper = _validate_interval_inputs(
             cate_true, ci_lower, ci_upper
@@ -345,7 +420,8 @@ def compute_replicate_metrics(
 # 4. ACROSS-REPLICATE AGGREGATION
 # ============================================================
 
-# Multiplier for a 95% Monte Carlo interval (normal approximation).
+# Multiplier for a 95% Monte Carlo interval (normal approximation):
+# 95% of a normal distribution lies within 1.96 standard errors of the mean.
 Z_95 = 1.959963984540054
 
 
@@ -360,11 +436,15 @@ def monte_carlo_summary(values):
     With a single replicate the SD, MCSE and interval are NaN.
     """
 
+    # Idea: the cell's result (e.g. mean MSE) is an average over R replications,
+    # so it carries random error from using only R of them. The standard error
+    # of that average is  SD / sqrt(R)  (the MCSE). More replications -> smaller MCSE.
     values = np.asarray(values, dtype=float).ravel()
     count = values.size
 
     mean = float(np.mean(values))
 
+    # With one replication there is no spread to measure.
     if count < 2:
         return {
             "mean": mean,
@@ -374,6 +454,7 @@ def monte_carlo_summary(values):
             "upper": np.nan,
         }
 
+    # ddof=1: sample standard deviation (divide by R - 1).
     sd = float(np.std(values, ddof=1))
     mcse = sd / float(np.sqrt(count))
 
@@ -394,12 +475,17 @@ def replications_needed(sd, target_mcse):
         R = (sd / target_mcse) ** 2
     """
 
+    # Rearranging MCSE = sd / sqrt(R) for R. Used to justify the number of
+    # replications. (mcse_report.py uses the RMSE version of this formula.)
     if target_mcse <= 0:
         raise ValueError("target_mcse must be positive.")
 
     return int(np.ceil((float(sd) / float(target_mcse)) ** 2))
 
 
+# Called by run_monte_carlo.summarise_cell once per cell and estimator.
+# Input: one row per replication (columns bias, abs_bias, mse, rmse, pehe, ...).
+# Output: ONE dictionary, which becomes one row of all_metrics_long.csv.
 def aggregate_replicate_metrics(replicate_metrics_df):
     """
     Aggregate replicate-level metrics for one simulation design cell.
@@ -424,6 +510,7 @@ def aggregate_replicate_metrics(replicate_metrics_df):
             mean_coverage, mean_ci_width
     """
 
+    # Step 1: input checks (not None, not empty, required columns present).
     if replicate_metrics_df is None:
         raise ValueError(
             "replicate_metrics_df cannot be None."
@@ -452,6 +539,7 @@ def aggregate_replicate_metrics(replicate_metrics_df):
             f"{sorted(missing_columns)}"
         )
 
+    # Small helper: a column as a float array, stopping on NaN / infinite values.
     def column_values(name):
         values = replicate_metrics_df[
             name
@@ -464,6 +552,7 @@ def aggregate_replicate_metrics(replicate_metrics_df):
 
         return values
 
+    # Step 2: read the replicate-level columns.
     bias_values = column_values("bias")
     mse_values = column_values("mse")
     rmse_values = column_values("rmse")
@@ -475,6 +564,7 @@ def aggregate_replicate_metrics(replicate_metrics_df):
     else:
         abs_bias_values = np.abs(bias_values)
 
+    # Step 3: squared quantities cannot be negative.
     if np.any(mse_values < 0):
         raise ValueError(
             "MSE cannot contain negative values."
@@ -490,6 +580,14 @@ def aggregate_replicate_metrics(replicate_metrics_df):
             "PEHE cannot contain negative values."
         )
 
+    # Step 4: the cell-level numbers.
+    #   mean_bias     average of the replicate biases
+    #   abs_mean_bias |mean_bias|        (signed errors can cancel across replications)
+    #   mean_abs_bias average of the replicate |bias| (no cancelling)
+    #   mean_mse      average of the replicate MSEs
+    #   rmse          sqrt(mean_mse): overall RMSE of the cell
+    #   mean_pehe     average of the replicate PEHEs
+    #   n_replicates  how many replications were averaged
     mean_mse = float(np.mean(mse_values))
 
     result = {
@@ -528,7 +626,9 @@ def aggregate_replicate_metrics(replicate_metrics_df):
             float(result["rmse"] / sd_true) if sd_true > 0 else np.nan
         )
 
-    # ---- Monte Carlo uncertainty: SD, MCSE and 95% Monte Carlo interval ----
+    # Step 5 (above): relative RMSE puts settings on a common scale.
+    # Step 6 (below): Monte Carlo uncertainty: SD, MCSE and 95% Monte Carlo interval
+    # for each measure.
     # Bias, MSE and PEHE: the replicate-level values are treated as the
     # "estimates", so MCSE = SD / sqrt(R).
     for label, values in (
@@ -561,6 +661,7 @@ def aggregate_replicate_metrics(replicate_metrics_df):
     result["mc_lower_rmse"] = lower_rmse
     result["mc_upper_rmse"] = upper_rmse
 
+    # Step 7: coverage and CI width, only for estimators that have intervals.
     # Estimators without a CI method have no coverage values (all NaN),
     # so treat an all-empty column as absent for that estimator.
     has_coverage = (

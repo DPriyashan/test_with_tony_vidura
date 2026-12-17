@@ -1,0 +1,25 @@
+{
+  "structure": "independent",
+  "setting": "S2",
+  "n": 5000,
+  "scenario": "S01",
+  "n_replicates": 2,
+  "seed": 42,
+  "noise_sd": 1.0,
+  "data_mode": "simulated",
+  "tune": false,
+  "use_pilot_settings": true,
+  "grid": {
+    "n_estimators": 100,
+    "min_samples_leaf": 3,
+    "max_features": 0.7
+  },
+  "estimators": [
+    "AIPW",
+    "X-Learner",
+    "R-Learner",
+    "DR-Learner",
+    "Causal Forest",
+    "Double ML"
+  ]
+}

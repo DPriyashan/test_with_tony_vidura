@@ -1,8 +1,19 @@
-scenario_id,main_scenario,description,main_effects,interactions,n_main_effects,n_interactions,n_features
-S01,Correct specification,"All confounders, treatment-only variables and interactions","X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6",7,2,9
-S02,Omitting confounders,Omit confounder X4,"X1, X2, X3, X5, X6, X7","X1_X2, X3_X6",6,2,8
-S03,Omitting treatment-only variables,Omit treatment-only variable X7,"X1, X2, X3, X4, X5, X6","X1_X2, X3_X6",6,2,8
-S04_1,Omitting interactions,Omit confounder x confounder interaction (X1_X2),"X1, X2, X3, X4, X5, X6, X7",X3_X6,7,1,8
-S04_2,Omitting interactions,Omit confounder x treatment-only interaction (X3_X6),"X1, X2, X3, X4, X5, X6, X7",X1_X2,7,1,8
-S04_3,Omitting interactions,"Omit all interactions (X1_X2, X3_X6)","X1, X2, X3, X4, X5, X6, X7",none,7,0,7
-S05,Including irrelevant predictors,Add outcome-only variable X8,"X1, X2, X3, X4, X5, X6, X7, X8","X1_X2, X3_X6",8,2,10
+scenario_id,main_scenario,description,model_class,main_effects,interactions,n_main_effects,n_interactions,n_features
+S01,Correct specification,"All confounders, treatment-only variables and interactions",logit,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6",7,2,9
+S02,Omitting confounders,Omit confounder X4,logit,"X1, X2, X3, X5, X6, X7","X1_X2, X3_X6",6,2,8
+S03,Omitting treatment-only variables,Omit treatment-only variable X7,logit,"X1, X2, X3, X4, X5, X6","X1_X2, X3_X6",6,2,8
+S04_1,Omitting interactions,Omit confounder x confounder interaction (X1_X2),logit,"X1, X2, X3, X4, X5, X6, X7",X3_X6,7,1,8
+S04_2,Omitting interactions,Omit confounder x treatment-only interaction (X3_X6),logit,"X1, X2, X3, X4, X5, X6, X7",X1_X2,7,1,8
+S04_3,Omitting interactions,"Omit all interactions (X1_X2, X3_X6)",logit,"X1, X2, X3, X4, X5, X6, X7",none,7,0,7
+S05,Including irrelevant predictors,Add outcome-only variable X8,logit,"X1, X2, X3, X4, X5, X6, X7, X8","X1_X2, X3_X6",8,2,10
+S06_1,Including incorrect interactions,Add incorrect confounder x confounder interaction (X3_X4),logit,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6, X3_X4",7,3,10
+S06_2,Including incorrect interactions,Add incorrect treatment-only x treatment-only interaction (X6_X7),logit,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6, X6_X7",7,3,10
+S07,Functional-form misspecification,"Add quadratic terms not in the true model (X1^2, X2^2)",logit,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6, X1_X1, X2_X2",7,4,11
+S08_1,Model-class misspecification,"Correct terms, but random-forest propensity model",rf,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6",7,2,9
+S08_2,Model-class misspecification,"Correct terms, but SVM (RBF kernel) propensity model",svm,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6",7,2,9
+S09_1_RF,Confounder omission + model class (RF),Omit confounder X4; random forest propensity model,rf,"X1, X2, X3, X5, X6, X7","X1_X2, X3_X6",6,2,8
+S09_1_SVM,Confounder omission + model class (SVM),Omit confounder X4; SVM (RBF kernel) propensity model,svm,"X1, X2, X3, X5, X6, X7","X1_X2, X3_X6",6,2,8
+S09_2_RF,Interaction omission + model class (RF),Omit confounder x confounder interaction (X1_X2); random forest propensity model,rf,"X1, X2, X3, X4, X5, X6, X7",X3_X6,7,1,8
+S09_2_SVM,Interaction omission + model class (SVM),Omit confounder x confounder interaction (X1_X2); SVM (RBF kernel) propensity model,svm,"X1, X2, X3, X4, X5, X6, X7",X3_X6,7,1,8
+S09_3_RF,Functional-form misspecification + model class (RF),"Add quadratic terms (X1^2, X2^2); random forest propensity model",rf,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6, X1_X1, X2_X2",7,4,11
+S09_3_SVM,Functional-form misspecification + model class (SVM),"Add quadratic terms (X1^2, X2^2); SVM (RBF kernel) propensity model",svm,"X1, X2, X3, X4, X5, X6, X7","X1_X2, X3_X6, X1_X1, X2_X2",7,4,11

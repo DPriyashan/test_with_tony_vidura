@@ -1,0 +1,5 @@
+,Independent,Independent,Independent,Independent,Independent,Independent,Correlated,Correlated,Correlated,Correlated,Correlated,Correlated
+,Min,Max,Mean,Median,Variance,Std dev,Min,Max,Mean,Median,Variance,Std dev
+N=500,-120.486,110.603,-1.146,-4.034,1833.136,42.815,-172.917,149.599,-0.619,-1.808,2486.085,49.861
+N=2500,-129.918,162.867,-0.828,-2.19,1862.204,43.153,-214.809,149.599,-2.16,-0.017,2479.953,49.799
+N=5000,-148.319,162.867,-0.457,-0.973,1881.128,43.372,-214.809,178.782,-0.163,0.78,2432.496,49.32

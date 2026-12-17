@@ -22,6 +22,41 @@ Data-generation modules are located in:
         ps_coefficients.json
 
 This script does not estimate propensity-score or outcome models.
+
+WHERE TO SAVE IT
+----------------
+    project_root/simulation/generate_replicate.py
+
+PURPOSE
+-------
+Creates ONE simulated dataset (one Monte Carlo replicate) with known truth: the
+true propensity score, both potential outcomes, the true CATE and the observed
+outcome. It is the link between the Data Generation folder and the simulation.
+
+HOW IT CONNECTS TO THE OTHER SCRIPTS
+------------------------------------
+  Imports    Data Generation/covariates.py          X1-X12 (independent / correlated)
+             Data Generation/generate_treatment.py  true PS and treatment draw
+             Data Generation/generate_outcome.py    potential outcomes and CATE
+             (they read ps_coefficients.json and the setting S1-S4)
+  Called by  simulation/run_monte_carlo.py (generate_cell_datasets), once per
+             replication, always with the SAME rng (created once, never reseeded).
+  Returns    a dictionary: X, e_true, A, mu0, mu1, Y0, Y1, Y, cate_true,
+             individual_effect. run_monte_carlo.py uses X, A (treatment),
+             Y and cate_true; e_true is returned but not used by run_monte_carlo.py.
+
+WHAT THIS CODE DOES NOT DO
+--------------------------
+  * It does not estimate a propensity score or any outcome model.
+  * It does not set or reset a seed: randomness comes from the rng passed in.
+  * It does not depend on the propensity-score scenario: the data are the same
+    for S01 ... S09 (only the working PS model changes).
+
+STEPS INSIDE generate_replicate
+-------------------------------
+  0 check inputs; 1 covariates; 2 true PS; 3 draw treatment A; 4 potential
+  outcomes; 5 true CATE = mu1 - mu0; 6 observed Y = A*Y1 + (1-A)*Y0; then final
+  checks and return.
 """
 
 from pathlib import Path

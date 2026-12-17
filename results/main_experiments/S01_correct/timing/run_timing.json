@@ -1,0 +1,8 @@
+{
+  "started_at": "2026-12-18T04:12:53",
+  "finished_at": "2026-12-18T04:17:56",
+  "wall_seconds_this_session": 302.4,
+  "wall_time_this_session": "5m 02s",
+  "cells": 6,
+  "note": "Wall time of THIS session only. If the run was resumed, total compute time is in timing_log.csv (total_compute_seconds_all_replications)."
+}

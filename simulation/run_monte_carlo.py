@@ -27,9 +27,12 @@ The generator returns a dictionary.
 
 from __future__ import annotations
 
+import json
+import shutil
 import sys
 import time
 import warnings
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -95,6 +98,18 @@ N_JOBS = 2
 # Replicate-level metrics are saved (small files); the boxplots need them.
 SAVE_RAW_PER_REPLICATE = True
 
+# ---- Checkpoints and timing ---------------------------------
+# RESUME = True : every finished replication is saved to
+#   <scenario folder>/checkpoints/ . If the run stops (power cut, restart,
+#   error), start the SAME command again: finished replications are loaded,
+#   not recomputed, and the run continues where it stopped. Results are
+#   identical to an uninterrupted run (datasets always come from the same
+#   seeded stream).
+# CHECKPOINT_EVERY : save after this many replications (1 = safest).
+# Timing is saved to <scenario folder>/timing/ (see timing_log.csv).
+RESUME = True
+CHECKPOINT_EVERY = 1
+
 # CI coverage / width. 0 = off (fast). Set e.g. 50 to bootstrap the
 # R- and DR-Learner intervals; only those two estimators get
 # mean_coverage and mean_ci_width (the others have no CI method).
@@ -107,11 +122,53 @@ CI_BOOTSTRAP_SAMPLES = 0
 CI_NATIVE = False
 CI_ALPHA = 0.05
 
-# Hyperparameter tuning inside EVERY replication (see simulation/tuning.py).
-# True = grid search (5-fold CV) of min_samples_leaf and max_features for the
-# forests, once per replication, shared by all six estimators.
-# False = fixed values (min_samples_leaf 10, max_features 1.0).
-TUNE_HYPERPARAMETERS = True
+# OPTION 1: hyperparameter tuning inside EVERY replication (see tuning.py).
+# True  = grid search (5-fold CV) of trees, min_samples_leaf and max_features in
+#         each replication, shared by all six estimators. Very slow with the
+#         36-combination grid, so the pilot (option 2) is recommended.
+# False = no tuning inside replications; the settings come from option 2 or 3.
+TUNE_HYPERPARAMETERS = False
+
+# OPTION 2 (recommended): settings chosen once in the pilot simulation.
+# Used only when TUNE_HYPERPARAMETERS = False.
+# True  = read trees, min_samples_leaf and max_features for each
+#         (structure, setting, n) cell from tuned_settings.json, written
+#         beforehand by:  python -m simulation.pilot_tuning
+# False = OPTION 3: the fixed values in simulation/tuning.py (FIXED_PARAMS).
+USE_PILOT_SETTINGS = True
+
+# Where the pilot saved its winners (results/pilot_tuning/tuned_settings.json).
+TUNED_SETTINGS_FILE = (
+    Path(__file__).resolve().parent.parent
+    / "results" / "pilot_tuning" / "tuned_settings.json"
+)
+_PILOT_CACHE = {}   # the JSON file is read once and kept here (speed)
+
+
+def load_pilot_settings(structure, setting, n):
+    """Return the forest settings the pilot chose for one design cell.
+
+    Called once per replication when USE_PILOT_SETTINGS is True.
+    Output: {'n_estimators', 'min_samples_leaf', 'max_features'}.
+    """
+    # STEP 1. Read the pilot file the first time only.
+    if "all" not in _PILOT_CACHE:
+        # Stop early with a clear message if the pilot has not been run.
+        if not TUNED_SETTINGS_FILE.is_file():
+            raise FileNotFoundError(
+                "USE_PILOT_SETTINGS is True but the pilot file is missing:\n"
+                f"{TUNED_SETTINGS_FILE}\nRun:  python -m simulation.pilot_tuning"
+            )
+        _PILOT_CACHE["all"] = json.loads(
+            TUNED_SETTINGS_FILE.read_text(encoding="utf-8")
+        )["settings"]
+    # STEP 2. Build this cell's name (must match pilot_tuning.cell_key).
+    key = f"{structure}_{setting}_{int(n)}"
+    # Stop early if the pilot did not cover this cell (e.g. a new sample size).
+    if key not in _PILOT_CACHE["all"]:
+        raise KeyError(f"No pilot settings for cell '{key}' in the pilot file.")
+    # STEP 3. Return a copy so callers cannot change the cached values.
+    return dict(_PILOT_CACHE["all"][key])
 
 ESTIMATOR_NAMES = [
     "AIPW",
@@ -418,7 +475,7 @@ def estimate_scenario_propensity(X, D, misspec):
     ps_hat = np.clip(ps_hat, 0.001, 0.999)
 
     diagnostics = {
-        "method": "full-sample logistic regression",
+        "method": "full-sample " + SCENARIO_DEFINITIONS[misspec]["model_class"] + " propensity model",
         "n_ps_predictors": int(len(model.design_columns_)),
         "ps_min": float(ps_hat.min()),
         "ps_max": float(ps_hat.max()),
@@ -489,12 +546,27 @@ def run_one_replicate(
     # pass the full X1-X12 matrix; fit_estimators gives the outcome / CATE
     # models X1-X5 and X8-X12 only (X6, X7 are treatment-only).
     # Only the PS specification depends on the misspecification scenario.
+    _t_rep = time.perf_counter()
+    _t_tune = time.perf_counter()
+
+    # Choose the forest settings for this replication (one of three options,
+    # see the switches near the top of this file). The same settings are used
+    # by all six estimators.
     if TUNE_HYPERPARAMETERS:
+        # Option 1: tune on this replication's own data (slow).
         forest_params = tune_forest(
             X[OUTCOME_COLUMNS], D, Y, seed, grid=DEFAULT_GRID
         )
+    elif USE_PILOT_SETTINGS:
+        # Option 2: read the winner the pilot chose for this design cell.
+        forest_params = load_pilot_settings(structure, setting, n)
     else:
+        # Option 3: fixed values, no tuning at all.
         forest_params = dict(FIXED_PARAMS)
+
+    time_tuning = time.perf_counter() - _t_tune
+    estimator_times = {}
+    _t_fit = time.perf_counter()
 
     fitted = fit_all_estimators(
         X=X,
@@ -507,7 +579,10 @@ def run_one_replicate(
         ci_bootstrap=CI_BOOTSTRAP_SAMPLES,
         ci_alpha=CI_ALPHA,
         ci_native=CI_NATIVE,
+        timings=estimator_times,
     )
+
+    time_fit = time.perf_counter() - _t_fit
 
     if CI_NATIVE or CI_BOOTSTRAP_SAMPLES > 0:
         estimator_results, intervals = fitted
@@ -589,6 +664,13 @@ def run_one_replicate(
             "ps_mean": ps_diagnostics["ps_mean"],
             "treatment_rate": ps_diagnostics["treatment_rate"],
             "ps_warnings": ps_diagnostics["ps_warnings"],
+            # Timing (seconds). Tuning and estimator fits are shared by the
+            # six rows of one replication; time_estimator_s is this
+            # estimator's own fit time.
+            "time_tuning_s": round(time_tuning, 3),
+            "time_fit_all_s": round(time_fit, 3),
+            "time_estimator_s": round(estimator_times.get(estimator, np.nan), 3),
+            "time_replicate_s": round(time.perf_counter() - _t_rep, 3),
         })
 
     return rows
@@ -598,6 +680,92 @@ def run_one_replicate(
 # ONE EXPERIMENTAL CELL
 # ============================================================
 
+def _checkpoint_dir():
+    # Read RESULTS_DIR at call time: main.py redirects it per scenario.
+    path = RESULTS_DIR / "checkpoints"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _timing_dir():
+    path = RESULTS_DIR / "timing"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _fingerprint(structure, setting, n, misspec, n_replicates, seed, noise_sd):
+    """Settings that must be identical for a checkpoint to be reused."""
+    return {
+        "structure": structure,
+        "setting": setting,
+        "n": int(n),
+        "scenario": misspec,
+        "n_replicates": int(n_replicates),
+        "seed": int(seed),
+        "noise_sd": float(noise_sd),
+        "data_mode": DATA_MODE,
+        "tune": bool(TUNE_HYPERPARAMETERS),
+        "use_pilot_settings": bool(USE_PILOT_SETTINGS and not TUNE_HYPERPARAMETERS),
+        "grid": (
+            DEFAULT_GRID if TUNE_HYPERPARAMETERS
+            else load_pilot_settings(structure, setting, n)
+            if USE_PILOT_SETTINGS else dict(FIXED_PARAMS)
+        ),
+        "estimators": list(ESTIMATOR_NAMES),
+    }
+
+
+def _load_checkpoint(csv_path, json_path, fingerprint):
+    """
+    Return the finished replications saved earlier (DataFrame, possibly
+    empty). A checkpoint made with different settings (for example a pilot
+    run) is moved aside, never reused.
+    """
+    if not RESUME or not csv_path.exists():
+        for stale in (csv_path, json_path):
+            if stale.exists():
+                stale.unlink()
+        return pd.DataFrame()
+
+    try:
+        saved = json.loads(json_path.read_text(encoding="utf-8"))
+    except Exception:
+        saved = None
+
+    # JSON round-trip so tuples/lists compare equal.
+    current = json.loads(json.dumps(fingerprint, default=str))
+
+    if saved != current:
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        for stale in (csv_path, json_path):
+            if stale.exists():
+                stale.replace(stale.with_name(stale.name + f".old_{stamp}"))
+        print(
+            "  Existing checkpoint was made with different settings "
+            "(e.g. a pilot run). It was kept as *.old_" + stamp +
+            " and this cell starts fresh."
+        )
+        return pd.DataFrame()
+
+    frame = pd.read_csv(csv_path)
+
+    # Keep only replications that have all six estimators.
+    counts = frame.groupby("replicate")["estimator"].nunique()
+    complete = counts[counts == len(ESTIMATOR_NAMES)].index
+    frame = frame[frame["replicate"].isin(complete)]
+
+    return frame.drop_duplicates(["replicate", "estimator"])
+
+
+def _fmt_time(seconds):
+    seconds = int(round(seconds))
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    return f"{hours}h {minutes:02d}m {secs:02d}s" if hours else (
+        f"{minutes}m {secs:02d}s"
+    )
+
+
 def run_cell(
     structure,
     setting,
@@ -605,33 +773,96 @@ def run_cell(
     misspec,
     datasets,
     n_jobs=N_JOBS,
+    seed=BASE_SEED,
+    noise_sd=1.0,
 ):
-    """Run replications for one structure, setting, size, and PS scenario."""
-    n_replicates = len(datasets)
+    """
+    Run replications for one structure, setting, size, and PS scenario.
 
-    replicate_results = Parallel(
-        n_jobs=n_jobs,
-        backend="loky",
-        verbose=5,
-    )(
-        delayed(run_one_replicate)(
-            r=r,
-            structure=structure,
-            setting=setting,
-            n=int(n),
-            misspec=misspec,
-            generated=datasets[r],
-        )
-        for r in range(int(n_replicates))
+    Every finished replication is appended to a checkpoint file, so an
+    interrupted run can continue (RESUME = True). Returns
+    (replicate_metrics, info) where info holds timing information.
+    """
+    n_replicates = len(datasets)
+    cell_started = time.time()
+    started_text = datetime.now().isoformat(timespec="seconds")
+
+    stem = f"{structure}_{setting}_n{int(n)}_{misspec}"
+    csv_path = _checkpoint_dir() / f"{stem}.csv"
+    json_path = _checkpoint_dir() / f"{stem}.json"
+
+    fingerprint = _fingerprint(
+        structure, setting, n, misspec, n_replicates, seed, noise_sd
     )
 
-    rows = [
-        row
-        for replicate_rows in replicate_results
-        for row in replicate_rows
-    ]
+    previous = _load_checkpoint(csv_path, json_path, fingerprint)
+    done = set(previous["replicate"].astype(int)) if len(previous) else set()
 
-    replicate_metrics = pd.DataFrame(rows)
+    # Rewrite the checkpoint with only complete replications + settings.
+    if len(previous):
+        previous.to_csv(csv_path, index=False)
+    elif csv_path.exists():
+        csv_path.unlink()
+
+    json_path.write_text(
+        json.dumps(fingerprint, indent=2, default=str), encoding="utf-8"
+    )
+
+    todo = [r for r in range(int(n_replicates)) if r not in done]
+
+    if done:
+        print(
+            f"  Resuming: {len(done)} of {n_replicates} replications "
+            f"already finished, {len(todo)} to run."
+        )
+
+    new_frames = []
+    run_started = time.time()
+    chunk = max(1, int(CHECKPOINT_EVERY))
+
+    for start in range(0, len(todo), chunk):
+        part = todo[start:start + chunk]
+
+        part_results = Parallel(
+            n_jobs=n_jobs,
+            backend="loky",
+            verbose=0,
+        )(
+            delayed(run_one_replicate)(
+                r=r,
+                structure=structure,
+                setting=setting,
+                n=int(n),
+                misspec=misspec,
+                generated=datasets[r],
+            )
+            for r in part
+        )
+
+        part_rows = [row for rows in part_results for row in rows]
+        part_frame = pd.DataFrame(part_rows)
+        new_frames.append(part_frame)
+
+        # CHECKPOINT: append this chunk to disk immediately.
+        part_frame.to_csv(
+            csv_path, mode="a", header=not csv_path.exists(), index=False
+        )
+
+        finished_now = start + len(part)
+        elapsed = time.time() - run_started
+        per_rep = elapsed / finished_now
+        remaining = per_rep * (len(todo) - finished_now)
+        print(
+            f"  replication {len(done) + finished_now}/{n_replicates} "
+            f"| {per_rep:.1f}s per replication "
+            f"| cell time left ~ {_fmt_time(remaining)}",
+            flush=True,
+        )
+
+    replicate_metrics = pd.concat(
+        [previous] + new_frames, ignore_index=True
+    ).sort_values(["replicate", "estimator"], kind="stable")
+    replicate_metrics = replicate_metrics.reset_index(drop=True)
 
     expected_rows = int(n_replicates) * len(ESTIMATOR_NAMES)
 
@@ -650,7 +881,58 @@ def run_cell(
                 f"expected {n_replicates}."
             )
 
-    return replicate_metrics
+    # ---- timing of this cell ------------------------------------------
+    per_rep = replicate_metrics.drop_duplicates("replicate")
+    estimator_means = (
+        replicate_metrics.groupby("estimator")["time_estimator_s"].mean()
+    )
+
+    info = {
+        "structure": structure,
+        "setting": setting,
+        "n": int(n),
+        "scenario": misspec,
+        "n_replications": int(n_replicates),
+        "replications_resumed": len(done),
+        "replications_run_now": len(todo),
+        "started_at": started_text,
+        "finished_at": datetime.now().isoformat(timespec="seconds"),
+        "wall_seconds_this_session": round(time.time() - cell_started, 1),
+        "total_compute_seconds_all_replications": round(
+            float(per_rep["time_replicate_s"].sum()), 1
+        ),
+        "mean_seconds_per_replication": round(
+            float(per_rep["time_replicate_s"].mean()), 2
+        ),
+        "mean_tuning_seconds": round(
+            float(per_rep["time_tuning_s"].mean()), 2
+        ),
+        "mean_fit_all_seconds": round(
+            float(per_rep["time_fit_all_s"].mean()), 2
+        ),
+    }
+
+    for estimator in ESTIMATOR_NAMES:
+        key = "mean_seconds_" + estimator.replace("-", "").replace(" ", "")
+        info[key] = round(float(estimator_means.get(estimator, np.nan)), 2)
+
+    return replicate_metrics, info
+
+
+def _append_timing(info):
+    """Append one row per finished cell to timing/timing_log.csv."""
+    path = _timing_dir() / "timing_log.csv"
+    row = pd.DataFrame([info])
+
+    if path.exists():
+        old = pd.read_csv(path)
+        key = ["structure", "setting", "n", "scenario"]
+        mask = pd.Series(True, index=old.index)
+        for k in key:
+            mask &= old[k].astype(str) == str(info[k])
+        row = pd.concat([old[~mask], row], ignore_index=True)
+
+    row.to_csv(path, index=False)
 
 
 # ============================================================
@@ -763,7 +1045,11 @@ def run_monte_carlo(
     print(f"Workers: {n_jobs}")
     print("=" * 72)
 
-    # Preserve the previous summary before starting a new run.
+    run_started_wall = time.time()
+    run_started_text = datetime.now().isoformat(timespec="seconds")
+
+    # Preserve the previous summary before starting a new run. (Finished
+    # cells are re-read from their checkpoints and written again below.)
     if SUMMARY_CSV.exists():
         timestamp = time.strftime("%Y%m%d_%H%M%S")
         backup_path = SUMMARY_DIR / (
@@ -802,14 +1088,17 @@ def run_monte_carlo(
                         f"n={n}, scenario={misspec}"
                     )
 
-                    replicate_metrics = run_cell(
+                    replicate_metrics, cell_info = run_cell(
                         structure=structure,
                         setting=setting,
                         n=int(n),
                         misspec=misspec,
                         datasets=datasets,
                         n_jobs=n_jobs,
+                        seed=random_seed,
+                        noise_sd=noise_sd,
                     )
+                    _append_timing(cell_info)
 
                     cell_summary = summarise_cell(replicate_metrics)
 
@@ -842,12 +1131,36 @@ def run_monte_carlo(
                     )
 
                     print(
-                        f"Completed in {time.time() - started:.1f}s. "
+                        f"Cell time: {_fmt_time(time.time() - started)} "
+                        f"({cell_info['mean_seconds_per_replication']}s per "
+                        f"replication; tuning "
+                        f"{cell_info['mean_tuning_seconds']}s). "
                         f"Saved {len(cell_summary)} summary rows."
                     )
 
     final_results = pd.DataFrame(all_summary_rows)
 
+    total_wall = time.time() - run_started_wall
+    (_timing_dir() / "run_timing.json").write_text(
+        json.dumps(
+            {
+                "started_at": run_started_text,
+                "finished_at": datetime.now().isoformat(timespec="seconds"),
+                "wall_seconds_this_session": round(total_wall, 1),
+                "wall_time_this_session": _fmt_time(total_wall),
+                "cells": completed_cells,
+                "note": (
+                    "Wall time of THIS session only. If the run was resumed, "
+                    "total compute time is in timing_log.csv "
+                    "(total_compute_seconds_all_replications)."
+                ),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    print(f"\nTime this session: {_fmt_time(total_wall)}")
     print("\nMonte Carlo simulation completed.")
     print(f"Summary file: {SUMMARY_CSV.resolve()}")
     print(f"Summary rows: {len(final_results)}")

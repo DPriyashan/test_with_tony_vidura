@@ -5,6 +5,8 @@
         "omit_main": [],
         "omit_interactions": [],
         "add_main": [],
+        "add_interactions": [],
+        "model_class": "logit",
         "main_effects": [
             "X1",
             "X2",
@@ -27,6 +29,8 @@
         ],
         "omit_interactions": [],
         "add_main": [],
+        "add_interactions": [],
+        "model_class": "logit",
         "main_effects": [
             "X1",
             "X2",
@@ -48,6 +52,8 @@
         ],
         "omit_interactions": [],
         "add_main": [],
+        "add_interactions": [],
+        "model_class": "logit",
         "main_effects": [
             "X1",
             "X2",
@@ -69,6 +75,8 @@
             "X1_X2"
         ],
         "add_main": [],
+        "add_interactions": [],
+        "model_class": "logit",
         "main_effects": [
             "X1",
             "X2",
@@ -90,6 +98,8 @@
             "X3_X6"
         ],
         "add_main": [],
+        "add_interactions": [],
+        "model_class": "logit",
         "main_effects": [
             "X1",
             "X2",
@@ -112,6 +122,8 @@
             "X3_X6"
         ],
         "add_main": [],
+        "add_interactions": [],
+        "model_class": "logit",
         "main_effects": [
             "X1",
             "X2",
@@ -131,6 +143,8 @@
         "add_main": [
             "X8"
         ],
+        "add_interactions": [],
+        "model_class": "logit",
         "main_effects": [
             "X1",
             "X2",
@@ -144,6 +158,273 @@
         "interactions": [
             "X1_X2",
             "X3_X6"
+        ]
+    },
+    "S06_1": {
+        "label": "Including incorrect interactions",
+        "description": "Add incorrect confounder x confounder interaction (X3_X4)",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [
+            "X3_X4"
+        ],
+        "model_class": "logit",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6",
+            "X3_X4"
+        ]
+    },
+    "S06_2": {
+        "label": "Including incorrect interactions",
+        "description": "Add incorrect treatment-only x treatment-only interaction (X6_X7)",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [
+            "X6_X7"
+        ],
+        "model_class": "logit",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6",
+            "X6_X7"
+        ]
+    },
+    "S07": {
+        "label": "Functional-form misspecification",
+        "description": "Add quadratic terms not in the true model (X1^2, X2^2)",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [
+            "X1_X1",
+            "X2_X2"
+        ],
+        "model_class": "logit",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6",
+            "X1_X1",
+            "X2_X2"
+        ]
+    },
+    "S08_1": {
+        "label": "Model-class misspecification",
+        "description": "Correct terms, but random-forest propensity model",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [],
+        "model_class": "rf",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S08_2": {
+        "label": "Model-class misspecification",
+        "description": "Correct terms, but SVM (RBF kernel) propensity model",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [],
+        "model_class": "svm",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S09_1_RF": {
+        "label": "Confounder omission + model class (RF)",
+        "description": "Omit confounder X4; random forest propensity model",
+        "omit_main": [
+            "X4"
+        ],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [],
+        "model_class": "rf",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S09_1_SVM": {
+        "label": "Confounder omission + model class (SVM)",
+        "description": "Omit confounder X4; SVM (RBF kernel) propensity model",
+        "omit_main": [
+            "X4"
+        ],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [],
+        "model_class": "svm",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S09_2_RF": {
+        "label": "Interaction omission + model class (RF)",
+        "description": "Omit confounder x confounder interaction (X1_X2); random forest propensity model",
+        "omit_main": [],
+        "omit_interactions": [
+            "X1_X2"
+        ],
+        "add_main": [],
+        "add_interactions": [],
+        "model_class": "rf",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X3_X6"
+        ]
+    },
+    "S09_2_SVM": {
+        "label": "Interaction omission + model class (SVM)",
+        "description": "Omit confounder x confounder interaction (X1_X2); SVM (RBF kernel) propensity model",
+        "omit_main": [],
+        "omit_interactions": [
+            "X1_X2"
+        ],
+        "add_main": [],
+        "add_interactions": [],
+        "model_class": "svm",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X3_X6"
+        ]
+    },
+    "S09_3_RF": {
+        "label": "Functional-form misspecification + model class (RF)",
+        "description": "Add quadratic terms (X1^2, X2^2); random forest propensity model",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [
+            "X1_X1",
+            "X2_X2"
+        ],
+        "model_class": "rf",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6",
+            "X1_X1",
+            "X2_X2"
+        ]
+    },
+    "S09_3_SVM": {
+        "label": "Functional-form misspecification + model class (SVM)",
+        "description": "Add quadratic terms (X1^2, X2^2); SVM (RBF kernel) propensity model",
+        "omit_main": [],
+        "omit_interactions": [],
+        "add_main": [],
+        "add_interactions": [
+            "X1_X1",
+            "X2_X2"
+        ],
+        "model_class": "svm",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X4",
+            "X5",
+            "X6",
+            "X7"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6",
+            "X1_X1",
+            "X2_X2"
         ]
     }
 }

@@ -28,6 +28,43 @@ Outputs (in <results_root>/combined/):
     metrics/all_metrics_long.csv
     figures/...            (including 8_vs_correct_model/)
     mcse/...
+
+WHERE TO SAVE IT
+----------------
+    project_root/simulation/compare_scenarios.py
+
+PURPOSE
+-------
+main.py runs ONE scenario at a time (possibly on different computers). This
+script collects the finished scenarios into one place, checks they can really
+be compared, and produces the cross-scenario figures, tables and the Monte
+Carlo error report.
+
+HOW IT CONNECTS TO THE OTHER SCRIPTS
+------------------------------------
+  Reads      <results>/<scenario>/metrics/all_metrics_long.csv for every
+             scenario folder (written by main.py / run_monte_carlo.py), and the
+             raw replicate files for the seed check.
+  Calls      simulation/plots.py       make_all_plots  (all figures and tables)
+             simulation/mcse_report.py build_report    (Monte Carlo error)
+  Called by  you, by hand, after all scenarios have run. main.py does not call it:
+             main.py has its own simpler combine step (combine_scenario_results),
+             which makes combined/ without these comparability checks.
+  Writes     <results>/combined/metrics, figures, mcse
+
+WHAT THIS CODE DOES NOT DO
+--------------------------
+  * It does not run any simulation.
+  * It does not repair differences: if the scenarios used different sample
+    sizes, numbers of replications or random seeds (so different datasets),
+    it STOPS with an error, because the comparison would not be fair.
+
+FUNCTION MAP
+------------
+  find_scenario_metrics   step 1: find the scenario result files
+  load_scenarios          stack them (the latest copy of a repeated cell wins)
+  check_comparable        step 2: same sizes, replications, seeds; S01 present
+  compare_scenarios       steps 1-5: combine, draw, report
 """
 
 from __future__ import annotations

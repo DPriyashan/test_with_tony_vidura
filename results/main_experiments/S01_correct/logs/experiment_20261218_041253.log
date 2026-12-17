@@ -1,0 +1,23 @@
+2026-12-18 04:12:53,724 | INFO | 
+2026-12-18 04:12:53,725 | INFO | #################################################################
+2026-12-18 04:12:53,725 | INFO | STARTING SCENARIO: S01_correct
+2026-12-18 04:12:53,725 | INFO | #################################################################
+2026-12-18 04:12:53,727 | INFO | Configuration saved to C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct\config\experiment_config.json
+2026-12-18 04:12:53,808 | INFO | Scenario ID: S01
+2026-12-18 04:12:53,808 | INFO | Resolved scenario: S01
+2026-12-18 04:12:53,808 | INFO | Scenario output directory: C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct
+2026-12-18 04:12:53,809 | INFO | Structures: ['independent', 'correlated']
+2026-12-18 04:12:53,810 | INFO | Settings: ['S2']
+2026-12-18 04:12:53,810 | INFO | Sample sizes: [500, 2500, 5000]
+2026-12-18 04:12:53,811 | INFO | Replications: 2
+2026-12-18 04:12:53,811 | INFO | Estimators: ['AIPW', 'X-Learner', 'R-Learner', 'DR-Learner', 'Causal Forest', 'Double ML']
+2026-12-18 04:12:53,811 | INFO | Seed (set once, outside all loops): 42
+2026-12-18 04:12:53,812 | INFO | Parallel jobs: 1
+2026-12-18 04:17:56,181 | INFO | Metrics saved to C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct\metrics\all_metrics_long.csv
+2026-12-18 04:18:48,894 | INFO | Saved 159 figure/table files to C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct\figures
+2026-12-18 04:18:48,895 | INFO | SCENARIO COMPLETED: S01_correct (time this session: 6 min)
+2026-12-18 04:18:48,895 | INFO | Outputs saved under: C:\Users\MCS\Desktop\TONY\test_with_tony_vidura\results\main_experiments\S01_correct
+2026-12-18 04:18:48,898 | INFO | Fewer than two finished scenarios; skipping combined results.
+2026-12-18 04:18:48,950 | INFO | =================================================================
+2026-12-18 04:18:48,950 | INFO | ALL SELECTED SCENARIOS COMPLETED
+2026-12-18 04:18:48,950 | INFO | =================================================================

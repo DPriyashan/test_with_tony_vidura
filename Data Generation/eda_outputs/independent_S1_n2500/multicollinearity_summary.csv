@@ -1,0 +1,2 @@
+structure,setting,sample_size,maximum_absolute_pairwise_correlation,maximum_VIF,number_VIF_above_5,number_VIF_above_10,number_infinite_VIF
+independent,S1,2500,0.04304854070276209,1.0050625923296552,0,0,0
