@@ -47,6 +47,7 @@ def estimate_aipw(
     max_features: float = 1.0,
     max_depth: Optional[int] = None,
     n_jobs: int = -1,
+    new_data: Optional[pd.DataFrame] = None,
 ) -> tuple[pd.DataFrame, dict]:
     """
     Estimate ATE and CATE using AIPW.
@@ -91,6 +92,12 @@ def estimate_aipw(
     n_estimators, min_samples_leaf, max_depth, n_jobs
         Random forest settings for outcome and CATE regression models.
 
+    new_data : pd.DataFrame or None
+        Optional held-out covariate rows. When supplied, a final CATE
+        regression forest is fitted on the training pseudo-outcomes and
+        used to predict CATE for these rows. Held-out rows are never used
+        to fit any model.
+
     Returns
     -------
     results : pd.DataFrame
@@ -101,7 +108,8 @@ def estimate_aipw(
             aipw_cate_hat
 
     summary : dict
-        ATE estimate and diagnostics.
+        ATE estimate and diagnostics. If new_data is supplied, also
+        contains "cate_hat_new", an array of held-out CATE predictions.
     """
 
     if not isinstance(data, pd.DataFrame):
@@ -312,6 +320,41 @@ def estimate_aipw(
 
         cate_hat[test_idx] = cate_model.predict(X[test_idx])
 
+    # Optional held-out CATE predictions.
+    # The held-out rows are never used in model fitting. A final CATE
+    # forest is trained on the training sample's cross-fitted AIPW
+    # pseudo-outcomes and predicts only the supplied new_data rows.
+    cate_hat_new = None
+    if new_data is not None:
+        if not isinstance(new_data, pd.DataFrame):
+            raise TypeError("new_data must be a pandas DataFrame.")
+
+        missing_new = [
+            col for col in covariate_cols if col not in new_data.columns
+        ]
+        if missing_new:
+            raise ValueError(
+                f"new_data is missing required covariates: {missing_new}"
+            )
+
+        X_new = new_data.loc[:, covariate_cols].apply(
+            pd.to_numeric, errors="coerce"
+        ).to_numpy(dtype=float)
+
+        if not np.isfinite(X_new).all():
+            raise ValueError("new_data contains non-finite covariate values.")
+
+        final_cate_model = RandomForestRegressor(
+            n_estimators=n_estimators,
+            min_samples_leaf=min_samples_leaf,
+            max_features=max_features,
+            max_depth=max_depth,
+            random_state=random_state + 3000,
+            n_jobs=n_jobs,
+        )
+        final_cate_model.fit(X, pseudo_outcome)
+        cate_hat_new = final_cate_model.predict(X_new).astype(float)
+
     # Map estimates back to the original row positions.
     mu0_all = np.full(len(results), np.nan)
     mu1_all = np.full(len(results), np.nan)
@@ -347,6 +390,9 @@ def estimate_aipw(
         "outcome_regressor": "RandomForestRegressor",
         "cate_regressor": "RandomForestRegressor",
     }
+
+    if cate_hat_new is not None:
+        summary["cate_hat_new"] = cate_hat_new
 
     return results, summary
 

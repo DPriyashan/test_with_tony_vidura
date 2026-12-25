@@ -1,8 +1,12 @@
 """
 estimate_propensity_scores.py
 
-Estimate propensity scores for the misspecification scenarios using
+Estimate propensity scores for the Logistic Regression scenarios using
 (unpenalised) Logistic Regression, one fit per dataset and scenario.
+
+RF and SVM scenarios are intentionally excluded here because this standalone
+script is a Logistic Regression diagnostic. The Monte Carlo implementation
+uses the model_class field in build_ps_scenarios.py and _ps_wrapper.py.
 
 Scenarios (defined in build_ps_scenarios.py):
 
@@ -101,7 +105,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_ps_scenarios import SCENARIO_DEFINITIONS  # noqa: E402
 
-SCENARIOS = list(SCENARIO_DEFINITIONS)
+# This standalone diagnostic script fits Logistic Regression only.
+# Do not label RF/SVM scenarios as logistic estimates; those model classes
+# are fitted by the Monte Carlo implementation in _ps_wrapper.py.
+SCENARIOS = [
+    sid for sid, spec in SCENARIO_DEFINITIONS.items()
+    if spec["model_class"] == "logit"
+]
 
 SCENARIO_DESCRIPTIONS = {
     sid: spec["description"] for sid, spec in SCENARIO_DEFINITIONS.items()
@@ -110,8 +120,11 @@ SCENARIO_DESCRIPTIONS = {
 # Exact expected predictor order for each scenario (main effects, then
 # interactions), as built by build_ps_scenarios.py.
 EXPECTED_PREDICTORS = {
-    sid: spec["main_effects"] + spec["interactions"]
-    for sid, spec in SCENARIO_DEFINITIONS.items()
+    sid: (
+        SCENARIO_DEFINITIONS[sid]["main_effects"]
+        + SCENARIO_DEFINITIONS[sid]["interactions"]
+    )
+    for sid in SCENARIOS
 }
 
 
@@ -276,14 +289,14 @@ def find_source_dataset(
     folder_name: str,
     dataset_files: list[Path],
 ) -> Path:
-    """Match cor_S1_2500 to dataset_correlated_S1_n2500.csv."""
+    """Match cor_S2_2500 to dataset_correlated_S2_n2500.csv."""
 
     #Extract information from the folder name
     #This uses a regular expression to check whether the folder name follows the expected format
     #re.fullmatch() requires the entire folder name to match the pattern
     #re.IGNORECASE allows uppercase and lowercase letters
     match = re.fullmatch(
-        r"(cor|ind)_(S1)_(500|2500|5000)",
+        r"(cor|ind)_(S2)_(500|2500|5000)",
         folder_name,
         flags=re.IGNORECASE,
     )
@@ -781,7 +794,7 @@ def main() -> None:
     dataset_files = find_datasets()
 
     valid_folder_pattern = re.compile(
-        r"(cor|ind)_S1_(500|2500|5000)",
+        r"(cor|ind)_S2_(500|2500|5000)",
         flags=re.IGNORECASE,
     )
 

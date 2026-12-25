@@ -1,34 +1,31 @@
 """
 simulation/run_monte_carlo.py
 
-Monte Carlo simulation for studying the impact of propensity-score
-misspecification on CATE estimation.
+Main Monte Carlo runner for the CATE propensity-score misspecification study.
 
-Experimental dimensions
------------------------
-Covariate structures: independent, correlated
-Outcome settings: S1, S2, S3, S4 (see generate_cate.py)
-Sample sizes: 500, 2500, 5000
-Propensity-score scenarios: defined in build_ps_scenarios.py
-Estimators: AIPW, X-Learner, R-Learner, DR-Learner, Causal Forest, Double ML
-Metrics: bias, mse, rmse, pehe
+This version is aligned with:
+    simulation/tune_all.py
+    simulation/split.py
+    simulation/fit_estimators.py  (train-only fitting, test-only prediction)
 
-Only the propensity-score design matrix changes across
-misspecification scenarios. The outcome / CATE models use X1-X5 and
-X8-X12; treatment-only X6, X7 enter the propensity models only.
-
-This runner uses the generate_replicate.py interface shared earlier:
-    generate_replicate(
-        scenario, n, rng, setting="S1", p=12, noise_sd=1.0
-    )
-
-The generator returns a dictionary.
+Design
+------
+- One global NumPy RNG stream, with the same cell order as tune_all.py.
+- One newly generated dataset per replication.
+- The same dataset is reused across all PS misspecification scenarios.
+- Per-replication tuned forest settings are loaded from tune_all.py outputs.
+- The exact saved stratified 80/20 split is reused.
+- All six estimators are fitted on training observations only.
+- CATE performance is evaluated on held-out test observations.
+- AIPW receives out-of-fold training propensity scores.
+- CI estimation and CI coverage are disabled.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
-import shutil
+import os
 import sys
 import time
 import warnings
@@ -39,136 +36,85 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.exceptions import ConvergenceWarning
+from sklearn.model_selection import StratifiedKFold
 
-
-# ============================================================
-# PROJECT ROOT AND IMPORTS
-# ============================================================
+# ---------------------------------------------------------------------
+# Project root and imports
+# ---------------------------------------------------------------------
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-SCENARIO_MODULE = PROJECT_ROOT / "misspecification" / "build_ps_scenarios.py"
-
-if not SCENARIO_MODULE.is_file():
-    raise FileNotFoundError(
-        f"Scenario module not found:\n{SCENARIO_MODULE}"
-    )
-
 from misspecification.build_ps_scenarios import SCENARIO_DEFINITIONS
-from estimators.causal_ml._ps_wrapper import MisspecifiedPropensityModel, OUTCOME_FEATURES as OUTCOME_COLUMNS
-
+from estimators.causal_ml._ps_wrapper import (
+    MisspecifiedPropensityModel,
+    OUTCOME_FEATURES as OUTCOME_COLUMNS,
+)
 from simulation.generate_replicate import generate_replicate
 from simulation.fit_estimators import fit_all_estimators
-from simulation.tuning import tune_forest, FIXED_PARAMS, DEFAULT_GRID
 from simulation.metrics import (
-    compute_replicate_metrics,
-    aggregate_replicate_metrics,
+    cate_part_metrics,
+    aggregate_train_test_metrics,
+    ps_part_metrics,
+)
+from simulation.split import (
+    make_split, split_fingerprint, split_seed_from_fit_seed,
 )
 
 
-# ============================================================
-# OUTPUT PATHS
-# ============================================================
+# ---------------------------------------------------------------------
+# Output paths
+# ---------------------------------------------------------------------
 
-RESULTS_DIR = PROJECT_ROOT / "results" / "main_experiments"
+# A separate folder prevents old full-sample checkpoints from being reused.
+RESULTS_DIR = PROJECT_ROOT / "results" / "main_experiments_train_test"
 SUMMARY_DIR = RESULTS_DIR / "summary"
-RAW_DIR = RESULTS_DIR / "raw"
+RAW_DIR = RESULTS_DIR / "raw"  # Kept for compatibility with main.py; no raw predictions are written.
+METRICS_DIR = RESULTS_DIR / "metrics"
+CATE_TRAIN_DIR = METRICS_DIR / "cate_train"
+CATE_TEST_DIR = METRICS_DIR / "cate_test"
+PS_TRAIN_DIR = METRICS_DIR / "propensity_train"
+PS_TEST_DIR = METRICS_DIR / "propensity_test"
+SPLIT_DIR = RESULTS_DIR / "splits"
+CHECKPOINT_DIR = RESULTS_DIR / "checkpoints"
+TIMING_DIR = RESULTS_DIR / "timing"
+
+for folder in (
+    SUMMARY_DIR, METRICS_DIR, CATE_TRAIN_DIR, CATE_TEST_DIR,
+    PS_TRAIN_DIR, PS_TEST_DIR, SPLIT_DIR, CHECKPOINT_DIR, TIMING_DIR
+):
+    folder.mkdir(parents=True, exist_ok=True)
 
 SUMMARY_CSV = SUMMARY_DIR / "all_metrics_long.csv"
 
-SUMMARY_DIR.mkdir(parents=True, exist_ok=True)
-RAW_DIR.mkdir(parents=True, exist_ok=True)
 
-
-# ============================================================
-# EXPERIMENT CONFIGURATION
-# ============================================================
+# ---------------------------------------------------------------------
+# Experiment configuration
+# ---------------------------------------------------------------------
 
 COVARIATE_SCENARIOS = ["independent", "correlated"]
-OUTCOME_SETTINGS = ["S1", "S2", "S3", "S4"]
+OUTCOME_SETTINGS = ["S2"]
 SAMPLE_SIZES = [500, 2500, 5000]
 
-N_REPLICATES = 100
+# Replication count is supplied by main.py.
 BASE_SEED = 42
+NOISE_SD = 1.0
 N_JOBS = 2
 
-# Replicate-level metrics are saved (small files); the boxplots need them.
-SAVE_RAW_PER_REPLICATE = True
+# Set inside run_monte_carlo() using the replication count supplied by main.py.
+TUNING_DIR = None
 
-# ---- Checkpoints and timing ---------------------------------
-# RESUME = True : every finished replication is saved to
-#   <scenario folder>/checkpoints/ . If the run stops (power cut, restart,
-#   error), start the SAME command again: finished replications are loaded,
-#   not recomputed, and the run continues where it stopped. Results are
-#   identical to an uninterrupted run (datasets always come from the same
-#   seeded stream).
-# CHECKPOINT_EVERY : save after this many replications (1 = safest).
-# Timing is saved to <scenario folder>/timing/ (see timing_log.csv).
 RESUME = True
-CHECKPOINT_EVERY = 1
+# Replications per batch (one batch = one save to the checkpoint file).
+# None = automatic: as many as there are workers, so every core is busy.
+# A number (e.g. 4) fixes the batch size. A batch smaller than the number of
+# workers leaves cores idle.
+CHECKPOINT_EVERY = None
 
-# CI coverage / width. 0 = off (fast). Set e.g. 50 to bootstrap the
-# R- and DR-Learner intervals; only those two estimators get
-# mean_coverage and mean_ci_width (the others have no CI method).
-# Run time grows roughly in proportion to this number.
+# CI/coverage are intentionally disabled in the main study.
 CI_BOOTSTRAP_SAMPLES = 0
-
-# Confidence-interval coverage is OFF for the main study. It is planned as a
-# separate, later run. True = Causal Forest and Double ML report their own
-# confidence intervals (mean_coverage, mean_ci_width) for those two estimators.
 CI_NATIVE = False
-CI_ALPHA = 0.05
-
-# OPTION 1: hyperparameter tuning inside EVERY replication (see tuning.py).
-# True  = grid search (5-fold CV) of trees, min_samples_leaf and max_features in
-#         each replication, shared by all six estimators. Very slow with the
-#         36-combination grid, so the pilot (option 2) is recommended.
-# False = no tuning inside replications; the settings come from option 2 or 3.
-TUNE_HYPERPARAMETERS = False
-
-# OPTION 2 (recommended): settings chosen once in the pilot simulation.
-# Used only when TUNE_HYPERPARAMETERS = False.
-# True  = read trees, min_samples_leaf and max_features for each
-#         (structure, setting, n) cell from tuned_settings.json, written
-#         beforehand by:  python -m simulation.pilot_tuning
-# False = OPTION 3: the fixed values in simulation/tuning.py (FIXED_PARAMS).
-USE_PILOT_SETTINGS = True
-
-# Where the pilot saved its winners (results/pilot_tuning/tuned_settings.json).
-TUNED_SETTINGS_FILE = (
-    Path(__file__).resolve().parent.parent
-    / "results" / "pilot_tuning" / "tuned_settings.json"
-)
-_PILOT_CACHE = {}   # the JSON file is read once and kept here (speed)
-
-
-def load_pilot_settings(structure, setting, n):
-    """Return the forest settings the pilot chose for one design cell.
-
-    Called once per replication when USE_PILOT_SETTINGS is True.
-    Output: {'n_estimators', 'min_samples_leaf', 'max_features'}.
-    """
-    # STEP 1. Read the pilot file the first time only.
-    if "all" not in _PILOT_CACHE:
-        # Stop early with a clear message if the pilot has not been run.
-        if not TUNED_SETTINGS_FILE.is_file():
-            raise FileNotFoundError(
-                "USE_PILOT_SETTINGS is True but the pilot file is missing:\n"
-                f"{TUNED_SETTINGS_FILE}\nRun:  python -m simulation.pilot_tuning"
-            )
-        _PILOT_CACHE["all"] = json.loads(
-            TUNED_SETTINGS_FILE.read_text(encoding="utf-8")
-        )["settings"]
-    # STEP 2. Build this cell's name (must match pilot_tuning.cell_key).
-    key = f"{structure}_{setting}_{int(n)}"
-    # Stop early if the pilot did not cover this cell (e.g. a new sample size).
-    if key not in _PILOT_CACHE["all"]:
-        raise KeyError(f"No pilot settings for cell '{key}' in the pilot file.")
-    # STEP 3. Return a copy so callers cannot change the cached values.
-    return dict(_PILOT_CACHE["all"][key])
 
 ESTIMATOR_NAMES = [
     "AIPW",
@@ -178,95 +124,31 @@ ESTIMATOR_NAMES = [
     "Causal Forest",
     "Double ML",
 ]
-
 EXPECTED_ESTIMATORS = set(ESTIMATOR_NAMES)
-EXPECTED_METRICS = {"bias", "abs_bias", "mse", "rmse", "pehe"}
 
-# Use exact keys from SCENARIO_DEFINITIONS.
-PILOT_SCENARIOS = [
-    "S01",
-    "S02",
-    "S03",
-]
+EXPECTED_CATE_METRICS = {"bias", "abs_bias", "mse", "rmse", "r2", "sign_acc", "spearman"}
+
+# Use all scenarios defined centrally in build_ps_scenarios.py.
+DEFAULT_PS_SCENARIOS = list(SCENARIO_DEFINITIONS)
 
 
-# ============================================================
-# REPRODUCIBLE SEEDS
-# ============================================================
-
-# ============================================================
-# DATA SOURCE
-# ============================================================
-# "simulated" : (DEFAULT, the agreed method) draw a NEW dataset (X, D, Y) in every
-#               replication from ONE global generator set once before the loops.
-#               Sigma, the PS coefficients and the outcome model stay fixed.
-# "saved"     : reuse the fixed datasets saved by generate_datasets_by_n.py
-#               in every replication (not a standard Monte Carlo).
-DATA_MODE = "simulated"
-SAVED_DATASET_DIR = PROJECT_ROOT / "Data Generation" / "generated_datasets"
-
-
-def load_saved_dataset(structure, setting, n):
-    """
-    Load the fixed dataset saved by generate_datasets_by_n.py and return it in
-    the same dictionary format as generate_replicate.
-    """
-    path = SAVED_DATASET_DIR / f"dataset_{structure}_{setting}_n{int(n)}.csv"
-
-    if not path.is_file():
-        raise FileNotFoundError(
-            f"Saved dataset not found: {path}\n"
-            "Run generate_datasets_by_n.py first."
-        )
-
-    df = pd.read_csv(path)
-
-    covariate_cols = [f"X{i}" for i in range(1, 13)]
-    needed = covariate_cols + ["D", "Y", "CATE_true"]
-    missing = [c for c in needed if c not in df.columns]
-
-    if missing:
-        raise ValueError(f"{path.name} is missing columns: {missing}")
-
-    if len(df) != int(n):
-        raise ValueError(f"{path.name} has {len(df)} rows; expected {n}.")
-
-    return {
-        "X": df[covariate_cols].copy(),
-        "A": df["D"].to_numpy(dtype=int),
-        "Y": df["Y"].to_numpy(dtype=float),
-        "cate_true": df["CATE_true"].to_numpy(dtype=float),
-        "e_true": df["e_X"].to_numpy(dtype=float) if "e_X" in df else None,
-    }
-
-
-def saved_cell_datasets(rng, structure, setting, n, n_replicates):
-    """
-    Use the SAME saved dataset in every replication.
-
-    Only the random state of the learners changes between replications. It is
-    drawn from the single global generator `rng` (set once, outside the loops).
-    """
-    base = load_saved_dataset(structure, setting, n)
-    datasets = []
-    for _ in range(int(n_replicates)):
-        generated = dict(base)
-        generated["fit_seed"] = int(rng.integers(0, 2**31 - 1))
-        datasets.append(generated)
-    return datasets
-
+# ---------------------------------------------------------------------
+# Dataset generation -- DO NOT CHANGE THE RNG SEQUENCE
+# ---------------------------------------------------------------------
 
 def generate_cell_datasets(rng, structure, setting, n, n_replicates, noise_sd):
     """
-    Generate all replicate datasets for one (structure, setting, n) cell.
+    Generate all datasets for one design cell.
 
-    Every dataset is drawn from the SAME global generator `rng`, one after
-    another (replication 1, then 2, ...), so each replication has different
-    data. The generator is created once, outside all loops, and is never
-    re-seeded. Generation is sequential so the stream order is fixed; only
-    the (slow) estimation step is run in parallel.
+    IMPORTANT: Keep this sequence identical to tune_all.py:
+      1. generate_replicate(...)
+      2. draw fit_seed from the SAME global rng
+
+    Do not add separate data/split/fit seeds here. The split seed is derived
+    later from fit_seed by simulation.split.split_seed_from_fit_seed().
     """
     datasets = []
+
     for _ in range(int(n_replicates)):
         generated = generate_replicate(
             scenario=structure,
@@ -276,122 +158,42 @@ def generate_cell_datasets(rng, structure, setting, n, n_replicates, noise_sd):
             p=12,
             noise_sd=noise_sd,
         )
-        # Random state for the ML learners, taken from the same stream.
+
+        if not isinstance(generated, dict):
+            raise TypeError(
+                "generate_replicate() must return a dictionary."
+            )
+
         generated["fit_seed"] = int(rng.integers(0, 2**31 - 1))
         datasets.append(generated)
+
     return datasets
 
 
-# ============================================================
-# CONFIGURATION VALIDATION
-# ============================================================
-
-def validate_configuration(
-    sample_sizes,
-    covariate_settings,
-    outcome_settings,
-    n_replications,
-    misspecification_scenarios,
-    n_jobs,
-):
-    """Validate all requested experimental dimensions."""
-    if not sample_sizes:
-        raise ValueError("sample_sizes cannot be empty.")
-
-    if any(
-        isinstance(n, bool) or int(n) != n or int(n) <= 0
-        for n in sample_sizes
-    ):
-        raise ValueError(
-            "All sample sizes must be positive integers."
-        )
-
-    if not covariate_settings:
-        raise ValueError("covariate_settings cannot be empty.")
-
-    valid_structures = {"independent", "correlated"}
-    invalid_structures = set(covariate_settings) - valid_structures
-
-    if invalid_structures:
-        raise ValueError(
-            f"Unknown covariate structures: {sorted(invalid_structures)}"
-        )
-
-    if not outcome_settings:
-        raise ValueError("outcome_settings cannot be empty.")
-
-    valid_outcomes = {"S1", "S2", "S3", "S4"}
-    invalid_outcomes = set(outcome_settings) - valid_outcomes
-
-    if invalid_outcomes:
-        raise ValueError(
-            f"Unknown outcome settings: {sorted(invalid_outcomes)}"
-        )
-
-    if int(n_replications) <= 0:
-        raise ValueError("n_replications must be positive.")
-
-    if int(n_jobs) == 0:
-        raise ValueError("n_jobs cannot be zero.")
-
-    if not misspecification_scenarios:
-        raise ValueError(
-            "misspecification_scenarios cannot be empty."
-        )
-
-    available = set(SCENARIO_DEFINITIONS)
-    requested = set(misspecification_scenarios)
-    unknown = requested - available
-
-    if unknown:
-        raise ValueError(
-            f"Unknown propensity-score scenarios: {sorted(unknown)}\n"
-            f"Available scenarios: {sorted(available)}"
-        )
-
-    if len(requested) != len(misspecification_scenarios):
-        raise ValueError(
-            "misspecification_scenarios contains duplicates."
-        )
-
-
-# ============================================================
-# INPUT VALIDATION
-# ============================================================
+# ---------------------------------------------------------------------
+# Input validation and fingerprints
+# ---------------------------------------------------------------------
 
 def prepare_covariates(X) -> pd.DataFrame:
     """Validate and return the full X1-X12 covariate matrix."""
+    expected = [f"X{i}" for i in range(1, 13)]
+
     if isinstance(X, pd.DataFrame):
         X_df = X.copy()
     else:
-        X_array = np.asarray(X, dtype=float)
+        values = np.asarray(X, dtype=float)
+        if values.ndim != 2 or values.shape[1] != 12:
+            raise ValueError("X must be a 2D matrix with 12 columns.")
+        X_df = pd.DataFrame(values, columns=expected)
 
-        if X_array.ndim != 2:
-            raise ValueError("X must be a two-dimensional matrix.")
-
-        X_df = pd.DataFrame(
-            X_array,
-            columns=[
-                f"X{i}" for i in range(1, X_array.shape[1] + 1)
-            ],
-        )
-
-    expected_columns = [f"X{i}" for i in range(1, 13)]
-    missing = [
-        col for col in expected_columns
-        if col not in X_df.columns
-    ]
-
+    missing = [col for col in expected if col not in X_df.columns]
     if missing:
-        raise ValueError(
-            f"Full X1-X12 matrix is missing columns: {missing}"
-        )
+        raise ValueError(f"X is missing required columns: {missing}")
 
-    X_df = X_df[expected_columns].copy()
+    X_df = X_df.loc[:, expected].copy()
 
     if X_df.empty:
         raise ValueError("X contains no observations.")
-
     if not np.isfinite(X_df.to_numpy(dtype=float)).all():
         raise ValueError("X contains non-finite values.")
 
@@ -399,332 +201,588 @@ def prepare_covariates(X) -> pd.DataFrame:
 
 
 def validate_treatment_and_outcome(X, D, Y):
-    """Validate alignment and values of X, treatment, and outcome."""
+    """Validate the treatment and outcome vectors against X."""
     D = np.asarray(D).reshape(-1)
     Y = np.asarray(Y, dtype=float).reshape(-1)
 
-    n = len(X)
-
-    if len(D) != n or len(Y) != n:
+    if len(D) != len(X) or len(Y) != len(X):
         raise ValueError(
-            f"Length mismatch: X={n}, D={len(D)}, Y={len(Y)}."
+            f"Length mismatch: X={len(X)}, D={len(D)}, Y={len(Y)}."
         )
-
     if not np.isin(D, [0, 1]).all():
-        raise ValueError("Treatment D must contain only 0 and 1.")
-
+        raise ValueError("Treatment must contain only 0 and 1.")
     if np.unique(D).size != 2:
-        raise ValueError(
-            "Both treatment groups must be present in this replicate."
-        )
-
+        raise ValueError("Both treatment groups must be present.")
     if not np.isfinite(Y).all():
         raise ValueError("Y contains non-finite values.")
 
     return D.astype(int), Y
 
 
-# ============================================================
-# PROPENSITY-SCORE ESTIMATION
-# ============================================================
-
-def estimate_scenario_propensity(X, D, misspec):
+def data_fingerprint(X, A, Y) -> str:
     """
-    Estimate propensity scores for one scenario with a single
-    full-sample (unpenalised) logistic regression on the scenario's terms.
-    The original full X matrix remains unchanged.
+    Must be byte-for-byte equivalent to tune_all.py's data_fingerprint().
+    Do not change array conversion, shape, dtype, or update order.
+    """
+    h = hashlib.sha256()
+    for arr in (np.asarray(X), np.asarray(A), np.asarray(Y)):
+        a = np.ascontiguousarray(arr)
+        h.update(str(a.shape).encode())
+        h.update(str(a.dtype).encode())
+        h.update(a.tobytes())
+    return h.hexdigest()
 
-    No cross-validation / cross-fitting is used; the estimated scores are
-    compared with the known truth in the simulation.
+
+def validate_generated_dataset(generated, structure, setting, n, replication):
+    """Validate a regenerated dataset and return its core arrays."""
+    if not isinstance(generated, dict):
+        raise TypeError("Generated dataset must be a dictionary.")
+
+    required = {"X", "A", "Y", "cate_true", "fit_seed"}
+    missing = required - set(generated)
+    if missing:
+        raise KeyError(f"Generated dataset is missing: {sorted(missing)}")
+
+    X = prepare_covariates(generated["X"])
+    D, Y = validate_treatment_and_outcome(X, generated["A"], generated["Y"])
+
+    cate_true = np.asarray(generated["cate_true"], dtype=float).reshape(-1)
+    if len(cate_true) != len(X):
+        raise ValueError(
+            f"Replication {replication}: expected {len(X)} true CATE values; "
+            f"received {len(cate_true)}."
+        )
+    if not np.isfinite(cate_true).all():
+        raise ValueError("True CATE contains non-finite values.")
+    if len(X) != int(n):
+        raise ValueError(
+            f"Generated n={len(X)} but configured n={n}."
+        )
+
+    return X, D, Y, cate_true
+
+
+# ---------------------------------------------------------------------
+# Load and validate tuning and saved split files
+# ---------------------------------------------------------------------
+
+def cell_label(structure, setting, n):
+    return f"{structure}_{setting}_{int(n)}"
+
+
+def load_cell_tuning(structure, setting, n, n_replicates):
+    """
+    Load the per-replication tuning winners and saved test-row indices.
+
+    tune_all.py output:
+      results/tuning_reps{R}/{structure}_{setting}_{n}/
+        {cell}_selected.csv
+        {cell}_test_rows.csv
+    """
+    label = cell_label(structure, setting, n)
+    folder = TUNING_DIR / label
+    selected_path = folder / f"{label}_selected.csv"
+    split_path = folder / f"{label}_test_rows.csv"
+
+    for path in (selected_path, split_path):
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"Required tuning output is missing:\n{path}\n"
+                "Run simulation.tune_all first, using the same design "
+                "and replication count."
+            )
+
+    selected = pd.read_csv(selected_path)
+    splits = pd.read_csv(split_path)
+
+    required_selected = {
+        "structure", "setting", "n", "replication", "base_seed",
+        "fit_seed", "split_seed", "n_estimators", "min_samples_leaf",
+        "max_features", "data_sha256", "split_sha256",
+    }
+    required_splits = {
+        "structure", "setting", "n", "replication", "fit_seed",
+        "split_seed", "split_sha256", "test_rows",
+    }
+
+    missing_selected = required_selected - set(selected.columns)
+    missing_splits = required_splits - set(splits.columns)
+
+    if missing_selected:
+        raise ValueError(
+            f"{selected_path.name} is missing columns: "
+            f"{sorted(missing_selected)}"
+        )
+    if missing_splits:
+        raise ValueError(
+            f"{split_path.name} is missing columns: "
+            f"{sorted(missing_splits)}"
+        )
+
+    expected_reps = set(range(1, int(n_replicates) + 1))
+    selected_reps = selected["replication"].astype(int)
+    split_reps = splits["replication"].astype(int)
+
+    if selected_reps.duplicated().any():
+        raise ValueError(f"Duplicate replication rows in {selected_path}.")
+    if split_reps.duplicated().any():
+        raise ValueError(f"Duplicate replication rows in {split_path}.")
+    if set(selected_reps) != expected_reps:
+        raise ValueError(
+            f"{selected_path.name} must contain replications 1.."
+            f"{n_replicates}; found {len(selected_reps)} rows."
+        )
+    if set(split_reps) != expected_reps:
+        raise ValueError(
+            f"{split_path.name} must contain replications 1.."
+            f"{n_replicates}; found {len(split_reps)} rows."
+        )
+
+    selected = selected.set_index(selected["replication"].astype(int), drop=False)
+    splits = splits.set_index(splits["replication"].astype(int), drop=False)
+
+    return selected, splits
+
+
+def get_replication_setup(
+    generated,
+    selected_row,
+    split_row,
+    structure,
+    setting,
+    n,
+    replication,
+    base_seed,
+):
+    """
+    Compare the regenerated dataset with the saved tuning record and return the
+    train/test indices and forest settings.
+
+    A MISMATCH NEVER STOPS THE RUN. Every difference is returned as a note;
+    the saved split and the saved forest settings are still used. Only
+    nonsense input (no treated or no control people in a part) raises.
+    Returns (train_idx, test_idx, split_seed, forest_params, data_hash, notes).
+    """
+    fit_seed = int(generated["fit_seed"])
+    notes = []
+
+    # Cell identity of the saved rows.
+    for row, label in ((selected_row, "selected"), (split_row, "split")):
+        if (str(row["structure"]) != structure or str(row["setting"]) != setting
+                or int(row["n"]) != int(n)
+                or int(row["replication"]) != int(replication)):
+            notes.append(f"{label} file row is for a different cell/replication")
+
+    if int(selected_row["base_seed"]) != int(base_seed):
+        notes.append(
+            f"base_seed saved={selected_row['base_seed']} now={base_seed}"
+        )
+    if int(selected_row["fit_seed"]) != fit_seed:
+        notes.append(
+            f"fit_seed saved={selected_row['fit_seed']} now={fit_seed}"
+        )
+    if int(split_row["fit_seed"]) != int(selected_row["fit_seed"]):
+        notes.append("split file fit_seed differs from selected file")
+
+    data_hash = data_fingerprint(generated["X"], generated["A"], generated["Y"])
+    if data_hash != str(selected_row["data_sha256"]):
+        notes.append("data fingerprint differs")
+
+    split_seed = split_seed_from_fit_seed(fit_seed)
+    if int(selected_row["split_seed"]) != split_seed:
+        notes.append("saved split_seed differs from the recomputed one")
+
+    # The saved test rows are used; if they are unusable the split is rebuilt.
+    D = np.asarray(generated["A"], dtype=int).reshape(-1)
+    test_idx = np.array(str(split_row["test_rows"]).split(), dtype=np.int64)
+    usable = (
+        test_idx.size > 0
+        and np.unique(test_idx).size == test_idx.size
+        and test_idx.min() >= 0
+        and test_idx.max() < int(n)
+    )
+    if not usable:
+        notes.append("saved test rows unusable; split recomputed")
+        _, test_idx, split_seed = make_split(D, fit_seed)
+    else:
+        test_idx = np.sort(test_idx)
+        if split_fingerprint(test_idx) != str(selected_row["split_sha256"]):
+            notes.append("saved test rows differ from their saved fingerprint")
+        _, fresh_test, _ = make_split(D, fit_seed)
+        if split_fingerprint(fresh_test) != str(selected_row["split_sha256"]):
+            notes.append(
+                "recomputed split differs from saved split (library drift); "
+                "saved split used"
+            )
+
+    train_mask = np.ones(int(n), dtype=bool)
+    train_mask[test_idx] = False
+    train_idx = np.arange(int(n), dtype=np.int64)[train_mask]
+
+    if len(train_idx) != int(selected_row["n_train"]) or \
+            len(test_idx) != int(selected_row["n_test"]):
+        notes.append("n_train / n_test differ from the saved values")
+
+    if np.unique(D[train_idx]).size != 2 or np.unique(D[test_idx]).size != 2:
+        raise ValueError(
+            f"Replication {replication}: both treatment groups must occur "
+            "in train and test."
+        )
+
+    forest_params = {
+        "n_estimators": int(selected_row["n_estimators"]),
+        "min_samples_leaf": int(selected_row["min_samples_leaf"]),
+        "max_features": float(selected_row["max_features"]),
+    }
+    if (forest_params["n_estimators"] < 1 or forest_params["min_samples_leaf"] < 1
+            or not 0 < forest_params["max_features"] <= 1):
+        raise ValueError(
+            f"Replication {replication}: saved forest settings are invalid: "
+            f"{forest_params}"
+        )
+
+    return train_idx, test_idx, split_seed, forest_params, data_hash, notes
+
+
+# ---------------------------------------------------------------------
+# Scenario-specific propensity scores
+# ---------------------------------------------------------------------
+
+def estimate_scenario_propensity_train_test(
+    X_train,
+    D_train,
+    X_test,
+    D_test,
+    misspec,
+    random_state,
+    n_splits=5,
+):
+    """
+    Estimate scenario-specific propensity scores without outcome leakage.
+
+    Training:
+      OOF predictions from stratified folds. These are supplied to AIPW.
+
+    Test:
+      Fit the scenario PS model on all training observations and predict
+      propensity scores for the held-out test observations.
+
+    The same scenario definition and model class are used in both stages.
     """
     if misspec not in SCENARIO_DEFINITIONS:
-        raise ValueError(f"Unknown scenario: {misspec!r}")
+        raise ValueError(f"Unknown propensity-score scenario: {misspec!r}")
 
-    X_df = prepare_covariates(X)
-    D = np.asarray(D).reshape(-1)
+    X_train = prepare_covariates(X_train)
+    X_test = prepare_covariates(X_test)
+    D_train = np.asarray(D_train, dtype=int).reshape(-1)
+    D_test = np.asarray(D_test, dtype=int).reshape(-1)
 
-    if len(D) != len(X_df):
-        raise ValueError("D and X must have the same number of rows.")
+    if len(D_train) != len(X_train) or len(D_test) != len(X_test):
+        raise ValueError("Treatment and covariate lengths do not match.")
 
-    model = MisspecifiedPropensityModel(
-        scenario=misspec,
-        feature_names=list(X_df.columns),
+    class_counts = np.bincount(D_train, minlength=2)
+    folds = min(int(n_splits), int(class_counts.min()))
+    if folds < 2:
+        raise ValueError(
+            "Not enough observations in one training treatment group "
+            "for propensity-score cross-fitting."
+        )
+
+    oof_ps = np.full(len(X_train), np.nan, dtype=float)
+    warnings_seen = []
+
+    cv = StratifiedKFold(
+        n_splits=folds,
+        shuffle=True,
+        random_state=int(random_state),
     )
 
+    for train_fold, valid_fold in cv.split(X_train, D_train):
+        model = MisspecifiedPropensityModel(
+            scenario=misspec,
+            feature_names=list(X_train.columns),
+        )
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            model.fit(X_train.iloc[train_fold], D_train[train_fold])
+
+        warnings_seen.extend(
+            str(item.message)
+            for item in caught
+            if issubclass(item.category, ConvergenceWarning)
+        )
+
+        oof_ps[valid_fold] = np.asarray(
+            model.predict_ps(X_train.iloc[valid_fold]),
+            dtype=float,
+        ).reshape(-1)
+
+    if not np.isfinite(oof_ps).all():
+        raise ValueError("OOF training propensity scores are not finite.")
+
+    # Fit once on the full training sample for held-out test PS predictions.
+    final_model = MisspecifiedPropensityModel(
+        scenario=misspec,
+        feature_names=list(X_train.columns),
+    )
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        model.fit(X_df, D.astype(int))
+        final_model.fit(X_train, D_train)
 
-    fit_warnings = [
+    warnings_seen.extend(
         str(item.message)
         for item in caught
         if issubclass(item.category, ConvergenceWarning)
-    ]
+    )
 
-    ps_hat = np.asarray(model.predict_ps(X_df), dtype=float).reshape(-1)
+    test_ps = np.asarray(
+        final_model.predict_ps(X_test),
+        dtype=float,
+    ).reshape(-1)
 
-    if len(ps_hat) != len(D):
-        raise ValueError(
-            f"Expected {len(D)} propensity scores; got {len(ps_hat)}."
-        )
+    if not np.isfinite(test_ps).all():
+        raise ValueError("Test propensity scores are not finite.")
 
-    if not np.isfinite(ps_hat).all():
-        raise ValueError("Propensity scores contain non-finite values.")
-
-    # Numerical protection against exact 0/1 probabilities.
-    ps_hat = np.clip(ps_hat, 0.001, 0.999)
+    # Numerical protection; keeps scores strictly inside (0, 1).
+    oof_ps = np.clip(oof_ps, 0.001, 0.999)
+    test_ps = np.clip(test_ps, 0.001, 0.999)
 
     diagnostics = {
-        "method": "full-sample " + SCENARIO_DEFINITIONS[misspec]["model_class"] + " propensity model",
-        "n_ps_predictors": int(len(model.design_columns_)),
-        "ps_min": float(ps_hat.min()),
-        "ps_max": float(ps_hat.max()),
-        "ps_mean": float(ps_hat.mean()),
-        "treatment_rate": float(np.mean(D)),
-        "ps_warnings": "; ".join(fit_warnings),
+        "ps_model_class": SCENARIO_DEFINITIONS[misspec]["model_class"],
+        "n_ps_predictors": int(len(final_model.design_columns_)),
+        "ps_train_min": float(oof_ps.min()),
+        "ps_train_max": float(oof_ps.max()),
+        "ps_train_mean": float(oof_ps.mean()),
+        "ps_test_min": float(test_ps.min()),
+        "ps_test_max": float(test_ps.max()),
+        "ps_test_mean": float(test_ps.mean()),
+        "ps_warnings": "; ".join(warnings_seen),
+        "n_ps_folds": int(folds),
     }
 
-    return ps_hat, diagnostics
+    return oof_ps, test_ps, diagnostics
 
 
-# ============================================================
-# ONE MONTE CARLO REPLICATION
-# ============================================================
+# ---------------------------------------------------------------------
+# One replication
+# ---------------------------------------------------------------------
 
 def run_one_replicate(
-    r,
+    replication,
     structure,
     setting,
     n,
     misspec,
     generated,
+    selected_row,
+    split_row,
+    base_seed,
 ):
-    """Fit estimators on one pre-generated dataset and calculate metrics."""
-    seed = int(generated["fit_seed"])
-
+    """Fit on train; calculate train/test metrics without saving predictions."""
+    started = time.perf_counter()
     if not isinstance(generated, dict):
-        raise TypeError(
-            "generate_replicate must return a dictionary. "
-            "Check its current implementation."
+        raise TypeError("generated must be a dictionary.")
+
+    X, D, Y, cate_true = validate_generated_dataset(
+        generated, structure, setting, n, replication
+    )
+    fit_seed = int(generated["fit_seed"])
+
+    train_idx, test_idx, split_seed, forest_params, data_hash, tuning_notes = (
+        get_replication_setup(
+            generated=generated,
+            selected_row=selected_row,
+            split_row=split_row,
+            structure=structure,
+            setting=setting,
+            n=n,
+            replication=replication,
+            base_seed=base_seed,
         )
-
-    required_keys = {"X", "A", "Y", "cate_true"}
-    missing_keys = required_keys - set(generated)
-
-    if missing_keys:
-        raise KeyError(
-            f"generate_replicate is missing keys: {sorted(missing_keys)}"
-        )
-
-    X = prepare_covariates(generated["X"])
-    D, Y = validate_treatment_and_outcome(
-        X,
-        generated["A"],
-        generated["Y"],
     )
 
-    cate_true = np.asarray(
-        generated["cate_true"],
-        dtype=float,
-    ).reshape(-1)
+    X_train = X.iloc[train_idx].reset_index(drop=True)
+    X_test = X.iloc[test_idx].reset_index(drop=True)
+    D_train, D_test = D[train_idx], D[test_idx]
+    Y_train = Y[train_idx]
+    cate_train_true = cate_true[train_idx]
+    cate_test_true = cate_true[test_idx]
 
-    if len(cate_true) != len(X):
-        raise ValueError(
-            f"Expected {len(X)} true CATE values; got {len(cate_true)}."
-        )
-
-    if not np.isfinite(cate_true).all():
-        raise ValueError("True CATE contains non-finite values.")
-
-    ps_hat, ps_diagnostics = estimate_scenario_propensity(
-        X=X,
-        D=D,
-        misspec=misspec,
-    )
-
-    # Crucial research-design rule:
-    # pass the full X1-X12 matrix; fit_estimators gives the outcome / CATE
-    # models X1-X5 and X8-X12 only (X6, X7 are treatment-only).
-    # Only the PS specification depends on the misspecification scenario.
-    _t_rep = time.perf_counter()
-    _t_tune = time.perf_counter()
-
-    # Choose the forest settings for this replication (one of three options,
-    # see the switches near the top of this file). The same settings are used
-    # by all six estimators.
-    if TUNE_HYPERPARAMETERS:
-        # Option 1: tune on this replication's own data (slow).
-        forest_params = tune_forest(
-            X[OUTCOME_COLUMNS], D, Y, seed, grid=DEFAULT_GRID
-        )
-    elif USE_PILOT_SETTINGS:
-        # Option 2: read the winner the pilot chose for this design cell.
-        forest_params = load_pilot_settings(structure, setting, n)
+    e_true = generated.get("e_true")
+    if e_true is None:
+        e_true = generated.get("e_X")
+    if e_true is not None:
+        e_true = np.asarray(e_true, dtype=float).reshape(-1)
+        if len(e_true) != len(X) or not np.isfinite(e_true).all():
+            raise ValueError("True propensity scores are invalid.")
+        e_true_train = e_true[train_idx]
+        e_true_test = e_true[test_idx]
     else:
-        # Option 3: fixed values, no tuning at all.
-        forest_params = dict(FIXED_PARAMS)
+        e_true_train = e_true_test = None
 
-    time_tuning = time.perf_counter() - _t_tune
+    # OOF training PS for AIPW; test PS from a model fitted on all training data.
+    ps_start = time.perf_counter()
+    ps_hat_train, ps_hat_test, ps_diagnostics = (
+        estimate_scenario_propensity_train_test(
+            X_train=X_train,
+            D_train=D_train,
+            X_test=X_test,
+            D_test=D_test,
+            misspec=misspec,
+            random_state=split_seed,
+            n_splits=5,
+        )
+    )
+    time_ps = time.perf_counter() - ps_start
+
     estimator_times = {}
-    _t_fit = time.perf_counter()
-
-    fitted = fit_all_estimators(
-        X=X,
-        forest_params=forest_params,
-        D=D,
-        Y=Y,
-        ps_hat=ps_hat,
-        random_state=seed,
+    fit_start = time.perf_counter()
+    predictions = fit_all_estimators(
+        X_train=X_train,
+        D_train=D_train,
+        Y_train=Y_train,
+        ps_hat_train=ps_hat_train,
+        X_test=X_test,
+        random_state=fit_seed,
         scenario=misspec,
-        ci_bootstrap=CI_BOOTSTRAP_SAMPLES,
-        ci_alpha=CI_ALPHA,
-        ci_native=CI_NATIVE,
+        forest_params=forest_params,
         timings=estimator_times,
     )
+    time_fit_all = time.perf_counter() - fit_start
 
-    time_fit = time.perf_counter() - _t_fit
-
-    if CI_NATIVE or CI_BOOTSTRAP_SAMPLES > 0:
-        estimator_results, intervals = fitted
-    else:
-        estimator_results, intervals = fitted, {}
-
-    if not isinstance(estimator_results, dict):
+    if not isinstance(predictions, dict) or set(predictions) != {"train", "test"}:
         raise TypeError(
-            "fit_all_estimators must return a dictionary of CATE predictions."
+            "fit_all_estimators() must return {'train': ..., 'test': ...}. "
+            "Use the updated fit_estimators_rep_metrics.py."
         )
 
-    missing_estimators = (
-        EXPECTED_ESTIMATORS - set(estimator_results)
-    )
-
-    if missing_estimators:
+    missing_train = EXPECTED_ESTIMATORS - set(predictions["train"])
+    missing_test = EXPECTED_ESTIMATORS - set(predictions["test"])
+    if missing_train or missing_test:
         raise ValueError(
-            "Missing estimator predictions: "
-            f"{sorted(missing_estimators)}"
+            f"Missing estimator predictions; train={sorted(missing_train)}, "
+            f"test={sorted(missing_test)}."
         )
+
+    # Propensity metrics are calculated once per replication × PS scenario,
+    # not repeated for the six CATE estimators.
+    ps_metrics = {}
+    if e_true_train is not None:
+        ps_metrics.update(ps_part_metrics(
+            e_true_train, ps_hat_train, D_train, "train"
+        ))
+        ps_metrics.update(ps_part_metrics(
+            e_true_test, ps_hat_test, D_test, "test"
+        ))
 
     rows = []
-
     for estimator in ESTIMATOR_NAMES:
-        cate_hat = np.asarray(
-            estimator_results[estimator],
-            dtype=float,
+        cate_hat_train = np.asarray(
+            predictions["train"][estimator], dtype=float
+        ).reshape(-1)
+        cate_hat_test = np.asarray(
+            predictions["test"][estimator], dtype=float
         ).reshape(-1)
 
-        if len(cate_hat) != len(X):
-            raise ValueError(
-                f"{estimator}: expected {len(X)} predictions; "
-                f"got {len(cate_hat)}."
-            )
+        if len(cate_hat_train) != len(train_idx) or not np.isfinite(cate_hat_train).all():
+            raise ValueError(f"{estimator} returned invalid training CATE predictions.")
+        if len(cate_hat_test) != len(test_idx) or not np.isfinite(cate_hat_test).all():
+            raise ValueError(f"{estimator} returned invalid test CATE predictions.")
 
-        if not np.isfinite(cate_hat).all():
-            raise ValueError(
-                f"{estimator} returned non-finite CATE predictions."
-            )
-
-        ci_lower, ci_upper = intervals.get(estimator, (None, None))
-
-        metrics = compute_replicate_metrics(
-            cate_true=cate_true,
-            cate_hat=cate_hat,
-            ci_lower=ci_lower,
-            ci_upper=ci_upper,
+        train_metrics = cate_part_metrics(
+            cate_train_true, cate_hat_train, "train"
         )
-
-        missing_metrics = EXPECTED_METRICS - set(metrics)
-        if missing_metrics:
+        test_metrics = cate_part_metrics(
+            cate_test_true, cate_hat_test, "test"
+        )
+        # cate_part_metrics() prefixes every key with the data part:
+        # train_bias, train_rmse, ... and test_bias, test_rmse, ... .
+        # Validate against those actual names rather than unprefixed suffixes.
+        expected_train_metrics = {
+            f"train_{metric}" for metric in EXPECTED_CATE_METRICS
+        }
+        expected_test_metrics = {
+            f"test_{metric}" for metric in EXPECTED_CATE_METRICS
+        }
+        missing_train_metrics = expected_train_metrics - set(train_metrics)
+        missing_test_metrics = expected_test_metrics - set(test_metrics)
+        if missing_train_metrics or missing_test_metrics:
             raise ValueError(
-                f"{estimator} is missing metrics: "
-                f"{sorted(missing_metrics)}"
+                f"{estimator} is missing CATE metrics: "
+                f"train={sorted(missing_train_metrics)}, "
+                f"test={sorted(missing_test_metrics)}"
             )
 
-        rows.append({
-            "replicate": int(r),
-            "seed": seed,
+        row = {
+            "replicate": int(replication),
+            "seed": fit_seed,
+            "fit_seed": fit_seed,
+            "split_seed": int(split_seed),
             "structure": structure,
             "setting": setting,
             "n": int(n),
             "misspecification": misspec,
             "estimator": estimator,
+            "n_train": int(len(train_idx)),
+            "n_test": int(len(test_idx)),
             "tuned_n_estimators": forest_params["n_estimators"],
             "tuned_min_samples_leaf": forest_params["min_samples_leaf"],
             "tuned_max_features": forest_params["max_features"],
-            **metrics,
-            # Average estimated and true CATE of this replication, used for
-            # the boxplots of estimates against the truth.
-            "mean_cate_hat": float(np.mean(cate_hat)),
-            "mean_cate_true": float(np.mean(cate_true)),
-            # Spread of the true effects: the scale of this setting's CATE.
-            "sd_cate_true": float(np.std(cate_true)),
-            "ps_method": ps_diagnostics["method"],
-            "n_ps_predictors": ps_diagnostics["n_ps_predictors"],
-            "ps_min": ps_diagnostics["ps_min"],
-            "ps_max": ps_diagnostics["ps_max"],
-            "ps_mean": ps_diagnostics["ps_mean"],
-            "treatment_rate": ps_diagnostics["treatment_rate"],
-            "ps_warnings": ps_diagnostics["ps_warnings"],
-            # Timing (seconds). Tuning and estimator fits are shared by the
-            # six rows of one replication; time_estimator_s is this
-            # estimator's own fit time.
-            "time_tuning_s": round(time_tuning, 3),
-            "time_fit_all_s": round(time_fit, 3),
-            "time_estimator_s": round(estimator_times.get(estimator, np.nan), 3),
-            "time_replicate_s": round(time.perf_counter() - _t_rep, 3),
-        })
+            "data_sha256": data_hash,
+            "split_sha256": str(split_row["split_sha256"]),
+            "tuning_check": "ok" if not tuning_notes else "mismatch",
+            "tuning_note": "; ".join(tuning_notes),
+            **train_metrics,
+            **test_metrics,
+            "time_ps_s": round(time_ps, 3),
+            "time_fit_all_s": round(time_fit_all, 3),
+            "time_estimator_s": round(float(estimator_times.get(estimator, np.nan)), 3),
+            "time_replicate_s": round(time.perf_counter() - started, 3),
+        }
+
+        # Store PS metrics on one row only (AIPW) in the checkpoint. They are
+        # split into their own PS files after the cell finishes.
+        if estimator == ESTIMATOR_NAMES[0]:
+            row.update(ps_metrics)
+            row.update(ps_diagnostics)
+        rows.append(row)
 
     return rows
 
 
-# ============================================================
-# ONE EXPERIMENTAL CELL
-# ============================================================
+# ---------------------------------------------------------------------
+# Checkpoint and timing helpers
+# ---------------------------------------------------------------------
 
-def _checkpoint_dir():
-    # Read RESULTS_DIR at call time: main.py redirects it per scenario.
-    path = RESULTS_DIR / "checkpoints"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def _timing_dir():
-    path = RESULTS_DIR / "timing"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def _fingerprint(structure, setting, n, misspec, n_replicates, seed, noise_sd):
-    """Settings that must be identical for a checkpoint to be reused."""
+def _fingerprint(structure, setting, n, misspec, n_replicates, seed, noise_sd,
+                 tuning_id=None):
+    """Checkpoint identity: prevents reuse of old full-sample results."""
     return {
+        "workflow": "train_test_replication_metrics_v3",
         "structure": structure,
         "setting": setting,
         "n": int(n),
         "scenario": misspec,
         "n_replicates": int(n_replicates),
-        "seed": int(seed),
+        "base_seed": int(seed),
         "noise_sd": float(noise_sd),
-        "data_mode": DATA_MODE,
-        "tune": bool(TUNE_HYPERPARAMETERS),
-        "use_pilot_settings": bool(USE_PILOT_SETTINGS and not TUNE_HYPERPARAMETERS),
-        "grid": (
-            DEFAULT_GRID if TUNE_HYPERPARAMETERS
-            else load_pilot_settings(structure, setting, n)
-            if USE_PILOT_SETTINGS else dict(FIXED_PARAMS)
-        ),
+        "tuning_dir": str(TUNING_DIR),
+        "tuning_id": tuning_id,
+        "column_layout": "test_/train_ v4",
         "estimators": list(ESTIMATOR_NAMES),
+        "train_test": "saved stratified 80/20 split from tune_all.py",
+        "propensity_scores": "OOF train; full-training fit for test",
+        "ci_bootstrap_samples": CI_BOOTSTRAP_SAMPLES,
+        "ci_native": CI_NATIVE,
     }
 
 
 def _load_checkpoint(csv_path, json_path, fingerprint):
-    """
-    Return the finished replications saved earlier (DataFrame, possibly
-    empty). A checkpoint made with different settings (for example a pilot
-    run) is moved aside, never reused.
-    """
     if not RESUME or not csv_path.exists():
-        for stale in (csv_path, json_path):
-            if stale.exists():
-                stale.unlink()
+        for path in (csv_path, json_path):
+            if path.exists():
+                path.unlink()
         return pd.DataFrame()
 
     try:
@@ -732,39 +790,92 @@ def _load_checkpoint(csv_path, json_path, fingerprint):
     except Exception:
         saved = None
 
-    # JSON round-trip so tuples/lists compare equal.
     current = json.loads(json.dumps(fingerprint, default=str))
-
     if saved != current:
         stamp = time.strftime("%Y%m%d_%H%M%S")
-        for stale in (csv_path, json_path):
-            if stale.exists():
-                stale.replace(stale.with_name(stale.name + f".old_{stamp}"))
+        for path in (csv_path, json_path):
+            if path.exists():
+                path.replace(path.with_name(path.name + f".old_{stamp}"))
         print(
-            "  Existing checkpoint was made with different settings "
-            "(e.g. a pilot run). It was kept as *.old_" + stamp +
-            " and this cell starts fresh."
+            f"  Old/incompatible checkpoint moved aside ({stamp}); "
+            "starting this cell again."
         )
         return pd.DataFrame()
 
     frame = pd.read_csv(csv_path)
-
-    # Keep only replications that have all six estimators.
     counts = frame.groupby("replicate")["estimator"].nunique()
     complete = counts[counts == len(ESTIMATOR_NAMES)].index
-    frame = frame[frame["replicate"].isin(complete)]
+    return frame[frame["replicate"].isin(complete)].drop_duplicates(
+        ["replicate", "estimator"]
+    )
 
-    return frame.drop_duplicates(["replicate", "estimator"])
+
+MISMATCH_WARN_FRACTION = 0.05   # loud warning if more than 5% of a cell differs
+
+
+def _log_tuning_mismatches(replicate_metrics, structure, setting, n, misspec,
+                           n_replicates):
+    """Write replications whose saved tuning did not match to a CSV.
+
+    File: <this scenario's results folder>/logs/tuning_mismatches.csv
+    (rewritten for the cell; one row per affected replication).
+    """
+    bad = replicate_metrics[replicate_metrics["tuning_check"] != "ok"]
+    bad = bad.drop_duplicates("replicate")
+    path = RESULTS_DIR / "logs" / "tuning_mismatches.csv"
+    cols = ["structure", "setting", "n", "misspecification", "replicate",
+            "fit_seed", "split_seed", "tuning_check", "tuning_note"]
+    if path.is_file():
+        old = pd.read_csv(path)
+        same = ((old["structure"] == structure) & (old["setting"] == setting)
+                & (old["n"] == int(n)) & (old["misspecification"] == misspec))
+        old = old[~same]
+    else:
+        old = pd.DataFrame(columns=cols)
+    new = bad.reindex(columns=cols)
+    if len(new) or len(old) or path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pd.concat([old, new], ignore_index=True).to_csv(path, index=False)
+    if len(bad):
+        share = len(bad) / max(1, int(n_replicates))
+        print(f"  tuning check: {len(bad)} of {n_replicates} replications "
+              f"not 'ok' (see {path})", flush=True)
+        if share > MISMATCH_WARN_FRACTION:
+            print("  " + "!" * 60 + f"\n  WARNING: {share:.0%} of this cell does "
+                  "not match the saved tuning. Check that N_REPLICATIONS, the "
+                  "seed and the data code are the same as in tune_all.\n  "
+                  + "!" * 60, flush=True)
 
 
 def _fmt_time(seconds):
     seconds = int(round(seconds))
     hours, rest = divmod(seconds, 3600)
     minutes, secs = divmod(rest, 60)
-    return f"{hours}h {minutes:02d}m {secs:02d}s" if hours else (
-        f"{minutes}m {secs:02d}s"
+    return (
+        f"{hours}h {minutes:02d}m {secs:02d}s"
+        if hours
+        else f"{minutes}m {secs:02d}s"
     )
 
+
+def _append_timing(info):
+    path = TIMING_DIR / "timing_log.csv"
+    row = pd.DataFrame([info])
+
+    if path.exists():
+        old = pd.read_csv(path)
+        keys = ["structure", "setting", "n", "scenario"]
+        mask = pd.Series(True, index=old.index)
+        for key in keys:
+            mask &= old[key].astype(str) == str(info[key])
+        row = pd.concat([old[~mask], row], ignore_index=True)
+
+    row.to_csv(path, index=False)
+
+
+# ---------------------------------------------------------------------
+# One experimental cell
+# ---------------------------------------------------------------------
 
 def run_cell(
     structure,
@@ -772,80 +883,97 @@ def run_cell(
     n,
     misspec,
     datasets,
+    selected,
+    splits,
     n_jobs=N_JOBS,
     seed=BASE_SEED,
-    noise_sd=1.0,
+    noise_sd=NOISE_SD,
 ):
-    """
-    Run replications for one structure, setting, size, and PS scenario.
-
-    Every finished replication is appended to a checkpoint file, so an
-    interrupted run can continue (RESUME = True). Returns
-    (replicate_metrics, info) where info holds timing information.
-    """
+    """Run one design cell × PS scenario with resumable checkpoints."""
     n_replicates = len(datasets)
-    cell_started = time.time()
+    started_wall = time.time()
     started_text = datetime.now().isoformat(timespec="seconds")
 
     stem = f"{structure}_{setting}_n{int(n)}_{misspec}"
-    csv_path = _checkpoint_dir() / f"{stem}.csv"
-    json_path = _checkpoint_dir() / f"{stem}.json"
+    csv_path = CHECKPOINT_DIR / f"{stem}.csv"
+    json_path = CHECKPOINT_DIR / f"{stem}.json"
 
+    tuning_id = hashlib.sha256(
+        selected.reset_index(drop=True)[
+            ["replication", "fit_seed", "data_sha256", "split_sha256",
+             "n_estimators", "min_samples_leaf", "max_features"]]
+        .sort_values("replication").to_csv(index=False).encode()
+    ).hexdigest()[:16]
     fingerprint = _fingerprint(
-        structure, setting, n, misspec, n_replicates, seed, noise_sd
+        structure, setting, n, misspec, n_replicates, seed, noise_sd, tuning_id
+    )
+    previous = _load_checkpoint(csv_path, json_path, fingerprint)
+    done = (
+        set(previous["replicate"].astype(int))
+        if len(previous)
+        else set()
     )
 
-    previous = _load_checkpoint(csv_path, json_path, fingerprint)
-    done = set(previous["replicate"].astype(int)) if len(previous) else set()
-
-    # Rewrite the checkpoint with only complete replications + settings.
     if len(previous):
         previous.to_csv(csv_path, index=False)
     elif csv_path.exists():
         csv_path.unlink()
 
     json_path.write_text(
-        json.dumps(fingerprint, indent=2, default=str), encoding="utf-8"
+        json.dumps(fingerprint, indent=2, default=str),
+        encoding="utf-8",
     )
 
-    todo = [r for r in range(int(n_replicates)) if r not in done]
-
+    todo = [r for r in range(1, n_replicates + 1) if r not in done]
     if done:
         print(
-            f"  Resuming: {len(done)} of {n_replicates} replications "
-            f"already finished, {len(todo)} to run."
+            f"  Resuming: {len(done)}/{n_replicates} replications complete; "
+            f"{len(todo)} remaining."
         )
 
     new_frames = []
     run_started = time.time()
-    chunk = max(1, int(CHECKPOINT_EVERY))
 
-    for start in range(0, len(todo), chunk):
-        part = todo[start:start + chunk]
+    n_workers = int(n_jobs) if int(n_jobs) > 0 else (os.cpu_count() or 1)
+    batch = (
+        n_workers if CHECKPOINT_EVERY is None
+        else max(1, int(CHECKPOINT_EVERY))
+    )
+    if todo:
+        print(f"  Running {n_workers} replication(s) at a time "
+              f"(batch size {batch}).", flush=True)
 
-        part_results = Parallel(
+    for start in range(0, len(todo), batch):
+        part = todo[start:start + batch]
+
+        results = Parallel(
             n_jobs=n_jobs,
             backend="loky",
             verbose=0,
         )(
             delayed(run_one_replicate)(
-                r=r,
+                replication=r,
                 structure=structure,
                 setting=setting,
                 n=int(n),
                 misspec=misspec,
-                generated=datasets[r],
+                generated=datasets[r - 1],
+                selected_row=selected.loc[r],
+                split_row=splits.loc[r],
+                base_seed=seed,
             )
             for r in part
         )
 
-        part_rows = [row for rows in part_results for row in rows]
-        part_frame = pd.DataFrame(part_rows)
+        part_frame = pd.DataFrame(
+            [row for replicate_rows in results for row in replicate_rows]
+        )
         new_frames.append(part_frame)
-
-        # CHECKPOINT: append this chunk to disk immediately.
         part_frame.to_csv(
-            csv_path, mode="a", header=not csv_path.exists(), index=False
+            csv_path,
+            mode="a",
+            header=not csv_path.exists(),
+            index=False,
         )
 
         finished_now = start + len(part)
@@ -854,34 +982,43 @@ def run_cell(
         remaining = per_rep * (len(todo) - finished_now)
         print(
             f"  replication {len(done) + finished_now}/{n_replicates} "
-            f"| {per_rep:.1f}s per replication "
-            f"| cell time left ~ {_fmt_time(remaining)}",
+            f"| {per_rep:.1f}s/replication "
+            f"| remaining ~ {_fmt_time(remaining)}",
             flush=True,
         )
 
     replicate_metrics = pd.concat(
-        [previous] + new_frames, ignore_index=True
-    ).sort_values(["replicate", "estimator"], kind="stable")
-    replicate_metrics = replicate_metrics.reset_index(drop=True)
+        [previous] + new_frames,
+        ignore_index=True,
+    )
 
-    expected_rows = int(n_replicates) * len(ESTIMATOR_NAMES)
+    if replicate_metrics.empty:
+        raise RuntimeError("No replication results were produced.")
 
+    replicate_metrics = (
+        replicate_metrics
+        .sort_values(["replicate", "estimator"], kind="stable")
+        .reset_index(drop=True)
+    )
+
+    _log_tuning_mismatches(
+        replicate_metrics, structure, setting, n, misspec, n_replicates
+    )
+
+    expected_rows = n_replicates * len(ESTIMATOR_NAMES)
     if len(replicate_metrics) != expected_rows:
         raise ValueError(
-            f"Expected {expected_rows} metric rows; "
-            f"received {len(replicate_metrics)}."
+            f"Expected {expected_rows} rows, received {len(replicate_metrics)}."
         )
 
     counts = replicate_metrics["estimator"].value_counts()
-
     for estimator in ESTIMATOR_NAMES:
-        if counts.get(estimator, 0) != int(n_replicates):
+        if counts.get(estimator, 0) != n_replicates:
             raise ValueError(
-                f"{estimator} has {counts.get(estimator, 0)} results; "
-                f"expected {n_replicates}."
+                f"{estimator}: expected {n_replicates} results, "
+                f"found {counts.get(estimator, 0)}."
             )
 
-    # ---- timing of this cell ------------------------------------------
     per_rep = replicate_metrics.drop_duplicates("replicate")
     estimator_means = (
         replicate_metrics.groupby("estimator")["time_estimator_s"].mean()
@@ -897,16 +1034,11 @@ def run_cell(
         "replications_run_now": len(todo),
         "started_at": started_text,
         "finished_at": datetime.now().isoformat(timespec="seconds"),
-        "wall_seconds_this_session": round(time.time() - cell_started, 1),
-        "total_compute_seconds_all_replications": round(
-            float(per_rep["time_replicate_s"].sum()), 1
-        ),
+        "wall_seconds_this_session": round(time.time() - started_wall, 1),
         "mean_seconds_per_replication": round(
             float(per_rep["time_replicate_s"].mean()), 2
         ),
-        "mean_tuning_seconds": round(
-            float(per_rep["time_tuning_s"].mean()), 2
-        ),
+        "mean_ps_seconds": round(float(per_rep["time_ps_s"].mean()), 2),
         "mean_fit_all_seconds": round(
             float(per_rep["time_fit_all_s"].mean()), 2
         ),
@@ -919,46 +1051,20 @@ def run_cell(
     return replicate_metrics, info
 
 
-def _append_timing(info):
-    """Append one row per finished cell to timing/timing_log.csv."""
-    path = _timing_dir() / "timing_log.csv"
-    row = pd.DataFrame([info])
-
-    if path.exists():
-        old = pd.read_csv(path)
-        key = ["structure", "setting", "n", "scenario"]
-        mask = pd.Series(True, index=old.index)
-        for k in key:
-            mask &= old[k].astype(str) == str(info[k])
-        row = pd.concat([old[~mask], row], ignore_index=True)
-
-    row.to_csv(path, index=False)
-
-
-# ============================================================
-# AGGREGATE RESULTS
-# ============================================================
+# ---------------------------------------------------------------------
+# Aggregate summaries
+# ---------------------------------------------------------------------
 
 def summarise_cell(replicate_metrics):
-    """Aggregate replicate metrics for each estimator."""
+    """Aggregate train/test CATE metrics by estimator for one scenario cell."""
     summary_rows = []
+    group_columns = ["structure", "setting", "n", "misspecification", "estimator"]
 
-    group_columns = [
-        "structure",
-        "setting",
-        "n",
-        "misspecification",
-        "estimator",
-    ]
-
-    for keys, group in replicate_metrics.groupby(
-        group_columns,
-        sort=False,
-    ):
+    for keys, group in replicate_metrics.groupby(group_columns, sort=False):
         structure, setting, n, misspec, estimator = keys
-
-        aggregate = aggregate_replicate_metrics(group)
-
+        ps_columns = [c for c in group.columns if c.startswith("ps_train_") or c.startswith("ps_test_")]
+        cate_group = group.drop(columns=ps_columns, errors="ignore")
+        aggregate = aggregate_train_test_metrics(cate_group, legacy_names=True)
         summary_rows.append({
             "structure": structure,
             "setting": setting,
@@ -969,30 +1075,159 @@ def summarise_cell(replicate_metrics):
         })
 
     summary = pd.DataFrame(summary_rows)
-
     if set(summary["estimator"]) != EXPECTED_ESTIMATORS:
-        raise ValueError(
-            "Aggregated summary does not contain all four estimators."
-        )
-
+        raise ValueError("Aggregated summary does not contain all six estimators.")
     return summary
 
 
-# ============================================================
-# MAIN MONTE CARLO RUNNER
-# ============================================================
+def summarise_ps_cell(replicate_metrics):
+    """Aggregate one PS metric row per replication, without estimator duplication."""
+    ps_rows = replicate_metrics.loc[
+        replicate_metrics["estimator"] == ESTIMATOR_NAMES[0]
+    ].copy()
+    if ps_rows.empty:
+        return pd.DataFrame()
+
+    identity = ["structure", "setting", "n", "misspecification"]
+    result = {column: ps_rows.iloc[0][column] for column in identity}
+    result["n_replicates"] = int(len(ps_rows))
+
+    metric_columns = [
+        c for c in ps_rows.columns
+        if c.startswith("ps_train_") or c.startswith("ps_test_")
+    ]
+    for column in metric_columns:
+        values = pd.to_numeric(ps_rows[column], errors="coerce").to_numpy(dtype=float)
+        values = values[np.isfinite(values)]
+        result[f"mean_{column}"] = float(np.mean(values)) if values.size else np.nan
+        result[f"sd_{column}"] = float(np.std(values, ddof=1)) if values.size > 1 else np.nan
+        result[f"mcse_{column}"] = (
+            result[f"sd_{column}"] / np.sqrt(values.size) if values.size > 1 else np.nan
+        )
+        result[f"n_valid_{column}"] = int(values.size)
+
+    return pd.DataFrame([result])
+
+
+def _write_cell_metric_files(replicate_metrics, structure, setting, n, misspec):
+    """Write separate replication-level CATE and PS metric CSVs for a cell."""
+    stem = f"{structure}_{setting}_n{int(n)}_{misspec}"
+    metadata = [
+        "replicate", "seed", "fit_seed", "split_seed", "structure", "setting",
+        "n", "misspecification", "estimator", "n_train", "n_test",
+        "tuned_n_estimators", "tuned_min_samples_leaf", "tuned_max_features",
+        "data_sha256", "split_sha256", "tuning_check", "tuning_note",
+    ]
+
+    train_cols = metadata + [c for c in replicate_metrics.columns if c.startswith("train_")]
+    test_cols = metadata + [c for c in replicate_metrics.columns if c.startswith("test_")]
+    replicate_metrics[train_cols].to_csv(CATE_TRAIN_DIR / f"{stem}.csv", index=False)
+    replicate_metrics[test_cols].to_csv(CATE_TEST_DIR / f"{stem}.csv", index=False)
+
+    ps = replicate_metrics.loc[
+        replicate_metrics["estimator"] == ESTIMATOR_NAMES[0]
+    ].copy()
+    ps_metadata = [c for c in metadata if c != "estimator"]
+    train_ps_cols = ps_metadata + [c for c in ps.columns if c.startswith("ps_train_")]
+    test_ps_cols = ps_metadata + [c for c in ps.columns if c.startswith("ps_test_")]
+    # Include model diagnostics once in the train PS file.
+    common_diagnostics = [c for c in ("ps_model_class", "n_ps_predictors", "ps_warnings", "n_ps_folds") if c in ps.columns]
+    # (ps_train_min/max/mean and ps_test_min/max/mean are already included in
+    # train_ps_cols / test_ps_cols, because they start with the same prefix.)
+    ps[train_ps_cols + common_diagnostics].to_csv(
+        PS_TRAIN_DIR / f"{stem}.csv", index=False
+    )
+    ps[test_ps_cols + common_diagnostics].to_csv(
+        PS_TEST_DIR / f"{stem}.csv", index=False
+    )
+
+
+def _write_split_information(structure, setting, n, selected, splits):
+    """Save one row per replication for a design cell; shared by all PS scenarios."""
+    label = cell_label(structure, setting, n)
+    path = SPLIT_DIR / f"{label}.csv"
+    if path.exists():
+        return
+    cols = [c for c in ("structure", "setting", "n", "replication", "base_seed", "fit_seed", "split_seed", "n_train", "n_test", "data_sha256", "split_sha256") if c in selected.columns]
+    # The tuning DataFrames are indexed by replication while also retaining
+    # a normal "replication" column (set_index(..., drop=False)). Reset both
+    # indexes before merging so pandas sees an unambiguous column key.
+    selected_clean = selected.reset_index(drop=True)
+    splits_clean = splits.reset_index(drop=True)
+
+    split_cols = [
+        c for c in ("replication", "test_rows")
+        if c in splits_clean.columns
+    ]
+
+    if "replication" not in selected_clean.columns:
+        raise ValueError(
+            "selected tuning data is missing the 'replication' column."
+        )
+    if "replication" not in split_cols:
+        raise ValueError(
+            "saved split data is missing the 'replication' column."
+        )
+
+    info = selected_clean[cols].merge(
+        splits_clean[split_cols],
+        on="replication",
+        how="inner",
+        validate="one_to_one",
+    )
+    info.to_csv(path, index=False)
+
+
+# ---------------------------------------------------------------------
+# Main Monte Carlo runner
+# ---------------------------------------------------------------------
 
 def run_monte_carlo(
+    n_replications,
     sample_sizes=None,
     covariate_settings=None,
     outcome_settings=None,
-    n_replications=None,
     misspecification_scenarios=None,
     random_seed=None,
     n_jobs=None,
-    noise_sd=1.0,
+    noise_sd=NOISE_SD,
 ):
-    """Run the requested Monte Carlo experiment."""
+    """Run the configured Monte Carlo experiment."""
+    # Rebuild output paths from RESULTS_DIR at run time. main.py may also
+    # provide an explicit SUMMARY_DIR / SUMMARY_CSV (for example, its
+    # scenario-specific metrics folder); preserve those explicit paths.
+    global SUMMARY_DIR, SUMMARY_CSV, RAW_DIR, TUNING_DIR
+    global METRICS_DIR, CATE_TRAIN_DIR, CATE_TEST_DIR
+    global PS_TRAIN_DIR, PS_TEST_DIR, SPLIT_DIR, CHECKPOINT_DIR, TIMING_DIR
+
+    default_results_dir = PROJECT_ROOT / "results" / "main_experiments_train_test"
+    default_summary_dir = default_results_dir / "summary"
+    default_summary_csv = default_summary_dir / "all_metrics_long.csv"
+
+    # If only RESULTS_DIR was redirected, move the default summary paths too.
+    # If main.py already supplied its own summary paths, do not overwrite them.
+    if RESULTS_DIR != default_results_dir:
+        if SUMMARY_DIR == default_summary_dir:
+            SUMMARY_DIR = RESULTS_DIR / "summary"
+        if SUMMARY_CSV == default_summary_csv:
+            SUMMARY_CSV = SUMMARY_DIR / "all_metrics_long.csv"
+
+    RAW_DIR = RESULTS_DIR / "raw"
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    METRICS_DIR = RESULTS_DIR / "metrics"
+    CATE_TRAIN_DIR = METRICS_DIR / "cate_train"
+    CATE_TEST_DIR = METRICS_DIR / "cate_test"
+    PS_TRAIN_DIR = METRICS_DIR / "propensity_train"
+    PS_TEST_DIR = METRICS_DIR / "propensity_test"
+    SPLIT_DIR = RESULTS_DIR / "splits"
+    CHECKPOINT_DIR = RESULTS_DIR / "checkpoints"
+    TIMING_DIR = RESULTS_DIR / "timing"
+    for folder in (
+        SUMMARY_DIR, METRICS_DIR, CATE_TRAIN_DIR, CATE_TEST_DIR,
+        PS_TRAIN_DIR, PS_TEST_DIR, SPLIT_DIR, CHECKPOINT_DIR, TIMING_DIR
+    ):
+        folder.mkdir(parents=True, exist_ok=True)
+
     sample_sizes = list(
         SAMPLE_SIZES if sample_sizes is None else sample_sizes
     )
@@ -1002,29 +1237,53 @@ def run_monte_carlo(
         else covariate_settings
     )
     outcome_settings = list(
-        OUTCOME_SETTINGS
-        if outcome_settings is None
-        else outcome_settings
+        OUTCOME_SETTINGS if outcome_settings is None else outcome_settings
     )
-    n_replications = (
-        N_REPLICATES if n_replications is None else int(n_replications)
-    )
+    n_replications = int(n_replications)
+    if n_replications < 1:
+        raise ValueError("n_replications must be a positive integer.")
+
+    # Use the replication count supplied by main.py to locate tune_all outputs.
+    TUNING_DIR = PROJECT_ROOT / "results" / f"tuning_reps{n_replications}"
     misspecification_scenarios = list(
-        SCENARIO_DEFINITIONS
+        DEFAULT_PS_SCENARIOS
         if misspecification_scenarios is None
         else misspecification_scenarios
     )
     random_seed = BASE_SEED if random_seed is None else int(random_seed)
     n_jobs = N_JOBS if n_jobs is None else int(n_jobs)
 
-    validate_configuration(
-        sample_sizes=sample_sizes,
-        covariate_settings=covariate_settings,
-        outcome_settings=outcome_settings,
-        n_replications=n_replications,
-        misspecification_scenarios=misspecification_scenarios,
-        n_jobs=n_jobs,
-    )
+    if random_seed != BASE_SEED:
+        raise ValueError(
+            "The main run seed must match tune_all.py BASE_SEED=42."
+        )
+    if float(noise_sd) != float(NOISE_SD):
+        raise ValueError(
+            "The main run noise_sd must match tune_all.py NOISE_SD."
+        )
+    if outcome_settings != OUTCOME_SETTINGS:
+        raise ValueError(
+            "The outcome settings must match the tuning design: "
+            f"{OUTCOME_SETTINGS}."
+        )
+    if covariate_settings != COVARIATE_SCENARIOS:
+        raise ValueError(
+            "The structure order must match tune_all.py: "
+            f"{COVARIATE_SCENARIOS}."
+        )
+    if sample_sizes != SAMPLE_SIZES:
+        raise ValueError(
+            "The sample-size order must match tune_all.py: "
+            f"{SAMPLE_SIZES}."
+        )
+    if n_jobs == 0:
+        raise ValueError("n_jobs cannot be zero.")
+    if not misspecification_scenarios:
+        raise ValueError("At least one PS scenario must be selected.")
+
+    unknown = set(misspecification_scenarios) - set(SCENARIO_DEFINITIONS)
+    if unknown:
+        raise ValueError(f"Unknown PS scenarios: {sorted(unknown)}")
 
     total_cells = (
         len(covariate_settings)
@@ -1033,67 +1292,105 @@ def run_monte_carlo(
         * len(misspecification_scenarios)
     )
 
-    print("=" * 72)
+    print("=" * 76)
     print("CATE PROPENSITY-SCORE MISSPECIFICATION MONTE CARLO")
-    print(f"Covariate structures: {covariate_settings}")
+    print(f"Structures: {covariate_settings}")
     print(f"Outcome settings: {outcome_settings}")
     print(f"Sample sizes: {sample_sizes}")
     print(f"PS scenarios: {misspecification_scenarios}")
-    print(f"Replications per cell: {n_replications}")
-    print(f"Experimental cells: {total_cells}")
+    print(f"Replications per design cell: {n_replications}")
     print(f"Estimators: {ESTIMATOR_NAMES}")
     print(f"Workers: {n_jobs}")
-    print("=" * 72)
+    print(f"Tuning inputs: {TUNING_DIR}")
+    print(f"Results: {RESULTS_DIR}")
+    print("Evaluation: train/test replication-level metrics; CI/coverage disabled")
+    print("=" * 76, flush=True)
+
+    if not TUNING_DIR.is_dir():
+        raise FileNotFoundError(
+            f"Tuning directory does not exist:\n{TUNING_DIR}\n"
+            "Run simulation.tune_all first."
+        )
 
     run_started_wall = time.time()
     run_started_text = datetime.now().isoformat(timespec="seconds")
 
-    # Preserve the previous summary before starting a new run. (Finished
-    # cells are re-read from their checkpoints and written again below.)
     if SUMMARY_CSV.exists():
         timestamp = time.strftime("%Y%m%d_%H%M%S")
-        backup_path = SUMMARY_DIR / (
-            f"all_metrics_long_backup_{timestamp}.csv"
-        )
-        SUMMARY_CSV.replace(backup_path)
-        print(f"Previous summary backed up to: {backup_path}")
+        backup = SUMMARY_DIR / f"all_metrics_long_backup_{timestamp}.csv"
+        SUMMARY_CSV.replace(backup)
+        print(f"Previous summary backed up to: {backup}")
 
-    all_summary_rows = []
+    all_summaries = []
+    all_ps_summaries = []
     completed_cells = 0
 
-    # Seed set ONCE, outside all loops. All data come from this one stream;
-    # nothing is re-seeded inside the loops.
+    # One generator for the entire run. Keep the same loop order as tune_all.
     rng = np.random.default_rng(random_seed)
 
     for structure in covariate_settings:
         for setting in outcome_settings:
             for n in sample_sizes:
-                # Same datasets for every PS scenario at this (structure, n).
-                if DATA_MODE == "saved":
-                    datasets = saved_cell_datasets(
-                        rng, structure, setting, n, n_replications
+                print(
+                    f"\nGenerating datasets: {structure}, {setting}, n={n}",
+                    flush=True,
+                )
+
+                # Generate each cell exactly once, then reuse across PS scenarios.
+                datasets = generate_cell_datasets(
+                    rng=rng,
+                    structure=structure,
+                    setting=setting,
+                    n=n,
+                    n_replicates=n_replications,
+                    noise_sd=noise_sd,
+                )
+
+                selected, splits = load_cell_tuning(
+                    structure, setting, n, n_replications
+                )
+
+                _write_split_information(structure, setting, n, selected, splits)
+
+                # Early look at how many regenerated datasets differ from the
+                # saved tuning records (never stops the run).
+                n_diff = 0
+                for replication, generated in enumerate(datasets, start=1):
+                    *_, notes = get_replication_setup(
+                        generated=generated,
+                        selected_row=selected.loc[replication],
+                        split_row=splits.loc[replication],
+                        structure=structure,
+                        setting=setting,
+                        n=n,
+                        replication=replication,
+                        base_seed=random_seed,
                     )
-                else:
-                    datasets = generate_cell_datasets(
-                        rng, structure, setting, n, n_replications, noise_sd
-                    )
+                    n_diff += bool(notes)
+                print(
+                    f"Saved tuning check: {n_replications - n_diff} of "
+                    f"{n_replications} replications match "
+                    f"({n_diff} will be logged as mismatch).", flush=True,
+                )
 
                 for misspec in misspecification_scenarios:
                     completed_cells += 1
-                    started = time.time()
+                    cell_started = time.time()
 
                     print(
                         f"\nCell {completed_cells}/{total_cells}: "
-                        f"structure={structure}, setting={setting}, "
-                        f"n={n}, scenario={misspec}"
+                        f"{structure}, {setting}, n={n}, PS={misspec}",
+                        flush=True,
                     )
 
                     replicate_metrics, cell_info = run_cell(
                         structure=structure,
                         setting=setting,
-                        n=int(n),
+                        n=n,
                         misspec=misspec,
                         datasets=datasets,
+                        selected=selected,
+                        splits=splits,
                         n_jobs=n_jobs,
                         seed=random_seed,
                         noise_sd=noise_sd,
@@ -1101,47 +1398,36 @@ def run_monte_carlo(
                     _append_timing(cell_info)
 
                     cell_summary = summarise_cell(replicate_metrics)
+                    ps_summary = summarise_ps_cell(replicate_metrics)
+                    _write_cell_metric_files(
+                        replicate_metrics, structure, setting, n, misspec
+                    )
 
-                    if SAVE_RAW_PER_REPLICATE:
-                        raw_path = (
-                            RAW_DIR
-                            / structure
-                            / setting
-                            / f"n{n}"
-                            / misspec
-                        )
-                        raw_path.mkdir(parents=True, exist_ok=True)
-
-                        replicate_metrics.to_csv(
-                            raw_path / "replicate_metrics.csv",
-                            index=False,
-                        )
-
-                    # Save after each cell so completed results survive
-                    # if a later cell fails.
                     cell_summary.to_csv(
-                        SUMMARY_CSV,
-                        mode="a",
-                        header=not SUMMARY_CSV.exists(),
-                        index=False,
+                        SUMMARY_CSV, mode="a",
+                        header=not SUMMARY_CSV.exists(), index=False,
                     )
-
-                    all_summary_rows.extend(
-                        cell_summary.to_dict(orient="records")
-                    )
+                    all_summaries.extend(cell_summary.to_dict(orient="records"))
+                    if not ps_summary.empty:
+                        all_ps_summaries.extend(ps_summary.to_dict(orient="records"))
 
                     print(
-                        f"Cell time: {_fmt_time(time.time() - started)} "
-                        f"({cell_info['mean_seconds_per_replication']}s per "
-                        f"replication; tuning "
-                        f"{cell_info['mean_tuning_seconds']}s). "
-                        f"Saved {len(cell_summary)} summary rows."
+                        f"Cell finished in {_fmt_time(time.time() - cell_started)}. "
+                        f"Saved {len(cell_summary)} summary rows.",
+                        flush=True,
                     )
 
-    final_results = pd.DataFrame(all_summary_rows)
-
+    final_results = pd.DataFrame(all_summaries)
+    if not final_results.empty:
+        final_results.to_csv(SUMMARY_DIR / "aggregated_metrics.csv", index=False)
+        final_results.to_csv(SUMMARY_DIR / "train_test_comparison.csv", index=False)
+    if all_ps_summaries:
+        pd.DataFrame(all_ps_summaries).to_csv(
+            SUMMARY_DIR / "propensity_score_summary.csv", index=False
+        )
     total_wall = time.time() - run_started_wall
-    (_timing_dir() / "run_timing.json").write_text(
+
+    (TIMING_DIR / "run_timing.json").write_text(
         json.dumps(
             {
                 "started_at": run_started_text,
@@ -1149,10 +1435,10 @@ def run_monte_carlo(
                 "wall_seconds_this_session": round(total_wall, 1),
                 "wall_time_this_session": _fmt_time(total_wall),
                 "cells": completed_cells,
+                "replications_per_cell": n_replications,
                 "note": (
-                    "Wall time of THIS session only. If the run was resumed, "
-                    "total compute time is in timing_log.csv "
-                    "(total_compute_seconds_all_replications)."
+                    "Each cell uses the per-replication tuning settings and "
+                    "saved train/test split produced by tune_all.py."
                 ),
             },
             indent=2,
@@ -1160,47 +1446,11 @@ def run_monte_carlo(
         encoding="utf-8",
     )
 
-    print(f"\nTime this session: {_fmt_time(total_wall)}")
-    print("\nMonte Carlo simulation completed.")
-    print(f"Summary file: {SUMMARY_CSV.resolve()}")
-    print(f"Summary rows: {len(final_results)}")
+    print(f"\nTotal time this session: {_fmt_time(total_wall)}")
+    print("Monte Carlo simulation completed.")
+    print(f"Summary: {SUMMARY_CSV.resolve()}")
+    print(f"Summary rows produced this session: {len(final_results)}")
 
     return final_results
 
 
-# ============================================================
-# PILOT AND FULL RUNS
-# ============================================================
-
-def run_pilot():
-    """Run a small diagnostic pilot before the full experiment."""
-    return run_monte_carlo(
-        sample_sizes=[500],
-        covariate_settings=["correlated"],
-        outcome_settings=["S1"],
-        n_replications=5,
-        misspecification_scenarios=PILOT_SCENARIOS,
-        random_seed=BASE_SEED,
-        n_jobs=2,
-    )
-
-
-def run_full_simulation():
-    """Run the full configured experiment."""
-    return run_monte_carlo(
-        sample_sizes=SAMPLE_SIZES,
-        covariate_settings=COVARIATE_SCENARIOS,
-        outcome_settings=OUTCOME_SETTINGS,
-        n_replications=N_REPLICATES,
-        misspecification_scenarios=list(SCENARIO_DEFINITIONS),
-        random_seed=BASE_SEED,
-        n_jobs=N_JOBS,
-    )
-
-
-if __name__ == "__main__":
-    warnings.filterwarnings("default")
-
-    # Start with the pilot. Run the full simulation only after the
-    # pilot completes and its outputs have been checked.
-    run_pilot()

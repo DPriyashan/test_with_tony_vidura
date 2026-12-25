@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-07T11:38:21.385603+00:00",
+  "created_utc": "2026-12-23T04:44:54.451621+00:00",
   "project_dir": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML",
   "datasets_dir": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\Data Generation\\generated_datasets",
   "design_matrices_dir": "C:\\Users\\MCS\\Desktop\\reserch code\\An-Empirical-Comparison-of-Propensity-Score-Misspecification-on-CATE-Estimation-Across-Causal-ML\\misspecification\\misspecification_scenarios\\dm",
@@ -19,7 +19,11 @@
     "S04_1",
     "S04_2",
     "S04_3",
-    "S05"
+    "S05",
+    "S06_1",
+    "S06_2",
+    "S07",
+    "S10"
   ],
   "scenario_descriptions": {
     "S01": "All confounders, treatment-only variables and interactions",
@@ -28,7 +32,21 @@
     "S04_1": "Omit confounder x confounder interaction (X1_X2)",
     "S04_2": "Omit confounder x treatment-only interaction (X3_X6)",
     "S04_3": "Omit all interactions (X1_X2, X3_X6)",
-    "S05": "Add outcome-only variable X8"
+    "S05": "Add outcome-only variable X8",
+    "S06_1": "Add incorrect confounder x confounder interaction (X3_X4)",
+    "S06_2": "Add incorrect treatment-only x treatment-only interaction (X6_X7)",
+    "S07": "Add quadratic term not in the true model (X5^2)",
+    "S08_1": "Correct terms, but random-forest propensity model",
+    "S08_2": "Correct terms, but SVM (RBF kernel) propensity model",
+    "S09_1_RF": "Omit confounder X4; random forest propensity model",
+    "S09_1_SVM": "Omit confounder X4; SVM (RBF kernel) propensity model",
+    "S09_2_RF": "Omit confounder x confounder interaction (X1_X2); random forest propensity model",
+    "S09_2_SVM": "Omit confounder x confounder interaction (X1_X2); SVM (RBF kernel) propensity model",
+    "S09_3_RF": "Add quadratic term (X5^2); random forest propensity model",
+    "S09_3_SVM": "Add quadratic term (X5^2); SVM (RBF kernel) propensity model",
+    "S10": "Omit confounder X4 and add outcome-only variable X8",
+    "S10_RF": "Omit confounder X4 and add outcome-only variable X8; random forest propensity model",
+    "S10_SVM": "Omit confounder X4 and add outcome-only variable X8; SVM (RBF kernel) propensity model"
   },
   "expected_predictors": {
     "S01": [
@@ -102,12 +120,59 @@
       "X8",
       "X1_X2",
       "X3_X6"
+    ],
+    "S06_1": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7",
+      "X1_X2",
+      "X3_X6",
+      "X3_X4"
+    ],
+    "S06_2": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7",
+      "X1_X2",
+      "X3_X6",
+      "X6_X7"
+    ],
+    "S07": [
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "X6",
+      "X7",
+      "X1_X2",
+      "X3_X6",
+      "X5_X5"
+    ],
+    "S10": [
+      "X1",
+      "X2",
+      "X3",
+      "X5",
+      "X6",
+      "X7",
+      "X8",
+      "X1_X2",
+      "X3_X6"
     ]
   },
   "random_state": 42,
-  "source_dataset_count": 6,
+  "source_dataset_count": 24,
   "design_matrix_folder_count": 6,
-  "successful_cases": 42,
+  "successful_cases": 66,
   "failed_cases": 0,
   "sklearn_version": "1.8.0"
 }

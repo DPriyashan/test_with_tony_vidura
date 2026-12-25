@@ -1,391 +1,649 @@
 dataset,scenario,scenario_description,term,coefficient,n_observations,n_predictors
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.020821467783949138,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X1,0.37657845743973883,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X2,0.16910134198674842,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X3,0.045794657307721746,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X4,0.4554069711047925,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X5,0.3372993394397769,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X6,0.16461758663349302,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X7,0.36940223617813006,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.034882488694720985,2500,9
-cor_S1_2500,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.20992913634475388,2500,9
-cor_S1_2500,S02,Omit confounder X4,INTERCEPT,0.029868887280046292,2500,8
-cor_S1_2500,S02,Omit confounder X4,X1,0.29353858667295074,2500,8
-cor_S1_2500,S02,Omit confounder X4,X2,0.3087988449694227,2500,8
-cor_S1_2500,S02,Omit confounder X4,X3,0.07494076664915365,2500,8
-cor_S1_2500,S02,Omit confounder X4,X5,0.44194688535558174,2500,8
-cor_S1_2500,S02,Omit confounder X4,X6,0.12658007209529185,2500,8
-cor_S1_2500,S02,Omit confounder X4,X7,0.34908319460709386,2500,8
-cor_S1_2500,S02,Omit confounder X4,X1_X2,0.029930965213972555,2500,8
-cor_S1_2500,S02,Omit confounder X4,X3_X6,0.20190399200003878,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,INTERCEPT,0.01704125080866171,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X1,0.37899578301540565,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X2,0.22117924584926063,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X3,0.09682290855240659,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X4,0.4348205412811532,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X5,0.37758770875828623,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X6,0.210453195122997,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X1_X2,0.039217520562334,2500,8
-cor_S1_2500,S03,Omit treatment-only variable X7,X3_X6,0.1876738011774082,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,0.02121949838662193,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.3770932395133194,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.1693693232471064,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.04470091843554305,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.45505421188318995,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.33789257103019454,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.16414776533483866,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.3696138121766752,2500,8
-cor_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.21437334440216646,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,0.0031762701085800427,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.37431262257286946,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.17187005561492424,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.05184303238089007,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.4504440171714768,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.3354836519859825,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.16316845993775025,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.3557914199992947,2500,8
-cor_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.0640440074964049,2500,8
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,0.0031190554141345937,2500,7
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.37509352577599325,2500,7
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.17228461286497307,2500,7
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.05059471579938292,2500,7
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.44973073022909427,2500,7
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.3355660590843487,2500,7
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.16236647017823455,2500,7
-cor_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.35616557711089725,2500,7
-cor_S1_2500,S05,Add outcome-only variable X8,INTERCEPT,0.02364965856589298,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X1,0.3608480088720114,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X2,0.16345056754516124,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X3,0.017804433406077274,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X4,0.4282863804630472,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X5,0.34626983301684017,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X6,0.22597740622769422,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X7,0.34298958638114674,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X8,-0.13714564037452115,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X1_X2,0.03599795647518169,2500,10
-cor_S1_2500,S05,Add outcome-only variable X8,X3_X6,0.2083650284778253,2500,10
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.00924184404049734,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X1,0.5820823569710226,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X2,0.20440352644823556,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X3,0.20202213473290645,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X4,0.4348288602141768,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X5,0.17756685801435346,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X6,-0.1440661888679176,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X7,0.36610487996483554,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.35419865621420366,500,9
-cor_S1_500,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.26824029106542013,500,9
-cor_S1_500,S02,Omit confounder X4,INTERCEPT,0.00879031224590824,500,8
-cor_S1_500,S02,Omit confounder X4,X1,0.4489460867714618,500,8
-cor_S1_500,S02,Omit confounder X4,X2,0.34457772345717796,500,8
-cor_S1_500,S02,Omit confounder X4,X3,0.20544962563345145,500,8
-cor_S1_500,S02,Omit confounder X4,X5,0.28130045431202566,500,8
-cor_S1_500,S02,Omit confounder X4,X6,-0.16152253331150795,500,8
-cor_S1_500,S02,Omit confounder X4,X7,0.3406702402525473,500,8
-cor_S1_500,S02,Omit confounder X4,X1_X2,0.33656023164347165,500,8
-cor_S1_500,S02,Omit confounder X4,X3_X6,0.2648063134662154,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,INTERCEPT,0.014238434668912163,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X1,0.573802594151605,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X2,0.32078807754598254,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X3,0.2081539244463291,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X4,0.41021160711119636,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X5,0.2591337162926555,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X6,-0.06319075497088514,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X1_X2,0.3726019375610999,500,8
-cor_S1_500,S03,Omit treatment-only variable X7,X3_X6,0.2685346479507788,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,-0.0026032580731944407,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.5530532381077425,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.20506668683244558,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.21041184141182692,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.41187775992070824,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.1788762796448074,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,-0.12943774308041345,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.3845680414173406,500,8
-cor_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.29563701116169777,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,-0.011578214943034543,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.5641563409743459,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.19183066324536927,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.1619173011822202,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.436407333811102,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.16359977983016064,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,-0.1861903154763715,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.3686645541476742,500,8
-cor_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.37107545030085254,500,8
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,-0.025605362321163234,500,7
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.5280457238538625,500,7
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.19648990698277802,500,7
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.16888183756722963,500,7
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.41159143729886016,500,7
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.16481681259909847,500,7
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,-0.17987709168186605,500,7
-cor_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.3877100787376472,500,7
-cor_S1_500,S05,Add outcome-only variable X8,INTERCEPT,0.009815326733021497,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X1,0.5913739519997182,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X2,0.20409304636344427,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X3,0.21696038405430546,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X4,0.4538983088886917,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X5,0.16953325153855892,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X6,-0.18731505569967707,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X7,0.38434082404387143,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X8,0.08473014482453704,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X1_X2,0.3516212604550165,500,10
-cor_S1_500,S05,Add outcome-only variable X8,X3_X6,0.26639574909465397,500,10
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,-0.009592507185798448,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X1,0.3235920900832765,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X2,0.12441892261538269,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X3,0.10306411172689303,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X4,0.43698336041362484,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X5,0.20158103606784428,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X6,0.17804355230437446,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X7,0.40558385817303866,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.1308840071652483,5000,9
-cor_S1_5000,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.12393900132599651,5000,9
-cor_S1_5000,S02,Omit confounder X4,INTERCEPT,-0.004766474929435095,5000,8
-cor_S1_5000,S02,Omit confounder X4,X1,0.23743625038201507,5000,8
-cor_S1_5000,S02,Omit confounder X4,X2,0.24950694975147106,5000,8
-cor_S1_5000,S02,Omit confounder X4,X3,0.12820389957554273,5000,8
-cor_S1_5000,S02,Omit confounder X4,X5,0.29814006374585816,5000,8
-cor_S1_5000,S02,Omit confounder X4,X6,0.13337471761452058,5000,8
-cor_S1_5000,S02,Omit confounder X4,X7,0.3949568588544144,5000,8
-cor_S1_5000,S02,Omit confounder X4,X1_X2,0.1321382197564637,5000,8
-cor_S1_5000,S02,Omit confounder X4,X3_X6,0.11573674282818303,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,INTERCEPT,-0.005977294417580625,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X1,0.33414159492705137,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X2,0.19928351878667416,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X3,0.13745120619334295,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X4,0.42446205418059313,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X5,0.25179470325874737,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X6,0.2254079897868221,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X1_X2,0.1309008236807698,5000,8
-cor_S1_5000,S03,Omit treatment-only variable X7,X3_X6,0.11320595127173419,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,-0.004772514927876002,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.32756492254955105,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.12299835894799181,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.10490015460299279,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.437532088409658,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.19916746605126107,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.18155445310419333,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.4055085281348397,5000,8
-cor_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.14506826790513525,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,-0.025517699669619802,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.32348036989663564,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.12250438372414535,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.10086201170521991,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.4338541611721543,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.19980135070352958,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.16749186847649236,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.40225123693637616,5000,8
-cor_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.15236593596587178,5000,8
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,-0.023266930047523053,5000,7
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.32821905429338505,5000,7
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.11996202569577794,5000,7
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.10305433014399487,5000,7
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.4337595196540159,5000,7
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.196236972709059,5000,7
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.16909156903395703,5000,7
-cor_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.40154788674195885,5000,7
-cor_S1_5000,S05,Add outcome-only variable X8,INTERCEPT,-0.009777132211890405,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X1,0.3251190021998097,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X2,0.1252200763524042,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X3,0.10620424420216752,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X4,0.4403231816579896,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X5,0.2008096331605622,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X6,0.1708233461401161,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X7,0.4083501390940735,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X8,0.01614613102657658,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X1_X2,0.13099234309362295,5000,10
-cor_S1_5000,S05,Add outcome-only variable X8,X3_X6,0.12428863003104991,5000,10
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.009676717367677706,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X1,0.37351187805183517,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X2,0.22962641567889364,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X3,0.46450876287351683,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X4,0.3652278053501838,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X5,0.08873921060430232,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X6,0.4534650479678277,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X7,0.2748390782606685,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.2598275909457865,2500,9
-ind_S1_2500,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.1620519322109231,2500,9
-ind_S1_2500,S02,Omit confounder X4,INTERCEPT,0.00883161491663147,2500,8
-ind_S1_2500,S02,Omit confounder X4,X1,0.3632584965675147,2500,8
-ind_S1_2500,S02,Omit confounder X4,X2,0.22223020616841724,2500,8
-ind_S1_2500,S02,Omit confounder X4,X3,0.4550458461057503,2500,8
-ind_S1_2500,S02,Omit confounder X4,X5,0.0868040037130694,2500,8
-ind_S1_2500,S02,Omit confounder X4,X6,0.44856031620532816,2500,8
-ind_S1_2500,S02,Omit confounder X4,X7,0.25876790948004297,2500,8
-ind_S1_2500,S02,Omit confounder X4,X1_X2,0.2568942947650989,2500,8
-ind_S1_2500,S02,Omit confounder X4,X3_X6,0.15696113733704842,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,INTERCEPT,0.011057635686280841,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X1,0.3591875389807373,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X2,0.23282955638747127,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X3,0.45488097532875493,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X4,0.35269843311282667,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X5,0.07999449267146967,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X6,0.4508667465192762,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X1_X2,0.248569152316894,2500,8
-ind_S1_2500,S03,Omit treatment-only variable X7,X3_X6,0.15580925286477548,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,0.007861035378115777,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.3650583719262181,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.2380813101022311,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.4589373822841942,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.36351610755769836,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.08397513293710065,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.4513467304571748,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.2652869335316029,2500,8
-ind_S1_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.1619316170552011,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,-0.002578770354199327,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.36836414794228356,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.22846691827196394,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.4605225154065636,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.36255498532857355,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.09176187235843568,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.4507055219092755,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.2711016626139139,2500,8
-ind_S1_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.2596260193688734,2500,8
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,-0.004312057648450336,2500,7
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.35931198257596453,2500,7
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.2368128932832793,2500,7
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.45303324738831524,2500,7
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.3610184279854842,2500,7
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.08727803320611588,2500,7
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.4488226887450995,2500,7
-ind_S1_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.26209723277446817,2500,7
-ind_S1_2500,S05,Add outcome-only variable X8,INTERCEPT,0.009803025778398457,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X1,0.3738173018055479,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X2,0.2294924599095308,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X3,0.4636397875820851,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X4,0.36556445438023577,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X5,0.08778604682718887,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X6,0.4531665714612419,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X7,0.27526239186124174,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X8,-0.03172951867957633,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X1_X2,0.2610027048975031,2500,10
-ind_S1_2500,S05,Add outcome-only variable X8,X3_X6,0.16220190133627632,2500,10
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.03346954360312796,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X1,0.2888038104218715,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X2,0.31898271983357634,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X3,0.5893718242197071,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X4,0.4634001262416552,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X5,0.12296737391493484,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X6,0.5632840984310469,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X7,0.5688087587367853,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.07949335347166232,500,9
-ind_S1_500,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.15491221442343547,500,9
-ind_S1_500,S02,Omit confounder X4,INTERCEPT,0.061874751327281076,500,8
-ind_S1_500,S02,Omit confounder X4,X1,0.2742572564019461,500,8
-ind_S1_500,S02,Omit confounder X4,X2,0.3076969366737624,500,8
-ind_S1_500,S02,Omit confounder X4,X3,0.6013087822479589,500,8
-ind_S1_500,S02,Omit confounder X4,X5,0.10671280848073468,500,8
-ind_S1_500,S02,Omit confounder X4,X6,0.5382881702754091,500,8
-ind_S1_500,S02,Omit confounder X4,X7,0.544090350870279,500,8
-ind_S1_500,S02,Omit confounder X4,X1_X2,0.05299628686089758,500,8
-ind_S1_500,S02,Omit confounder X4,X3_X6,0.15101018630785856,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,INTERCEPT,0.016266829974481513,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X1,0.29140037237206523,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X2,0.3180445124706175,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X3,0.5917944183084854,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X4,0.44009556336968747,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X5,0.11499616592480977,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X6,0.5495728344693999,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X1_X2,0.0223888388042975,500,8
-ind_S1_500,S03,Omit treatment-only variable X7,X3_X6,0.14995533601750408,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,0.034531527489943835,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.28605295201246517,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.33199800394173734,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.5909054678330755,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.46030758429570623,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.12304188439340276,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.5599879781586323,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.561823694526387,500,8
-ind_S1_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.15512104839587393,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,0.027302754212403232,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.2889281516794261,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.3218632773913906,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.60634954498625,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.46261620410188464,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.1375518160670904,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.5331651041889605,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.5657574699986918,500,8
-ind_S1_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.0797449065243951,500,8
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,0.028399159302439116,500,7
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.2857958901645672,500,7
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.3348509524079696,500,7
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.6079630676805525,500,7
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.4594852617279588,500,7
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.1377848798031796,500,7
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.5297405484529069,500,7
-ind_S1_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.5587985193679569,500,7
-ind_S1_500,S05,Add outcome-only variable X8,INTERCEPT,0.04998862404494082,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X1,0.29433006210501916,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X2,0.31624056726891964,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X3,0.5969548848360552,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X4,0.47154121656682263,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X5,0.11810208909614453,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X6,0.570734904671989,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X7,0.5605704211754512,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X8,0.16408585227197203,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X1_X2,0.08533006529277797,500,10
-ind_S1_500,S05,Add outcome-only variable X8,X3_X6,0.16218977509380236,500,10
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.029919109191167487,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X1,0.34778373164455817,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X2,0.2935835351669566,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X3,0.464284511843772,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X4,0.33628727327127145,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X5,0.11960554768422677,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X6,0.4661933158279205,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X7,0.39572329564894215,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.23349489817131583,5000,9
-ind_S1_5000,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.1106584986625875,5000,9
-ind_S1_5000,S02,Omit confounder X4,INTERCEPT,0.02536981784163257,5000,8
-ind_S1_5000,S02,Omit confounder X4,X1,0.34367830039634356,5000,8
-ind_S1_5000,S02,Omit confounder X4,X2,0.28763822360265945,5000,8
-ind_S1_5000,S02,Omit confounder X4,X3,0.45152813435107175,5000,8
-ind_S1_5000,S02,Omit confounder X4,X5,0.11137814040527762,5000,8
-ind_S1_5000,S02,Omit confounder X4,X6,0.4497884013076839,5000,8
-ind_S1_5000,S02,Omit confounder X4,X7,0.3851552850279663,5000,8
-ind_S1_5000,S02,Omit confounder X4,X1_X2,0.2228302003402626,5000,8
-ind_S1_5000,S02,Omit confounder X4,X3_X6,0.10418174701898297,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,INTERCEPT,0.03138076367257255,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X1,0.3294167187556809,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X2,0.2828140281873248,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X3,0.4543557193470872,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X4,0.32584989392735125,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X5,0.1293125672824379,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X6,0.45127836628839946,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X1_X2,0.21857067162188248,5000,8
-ind_S1_5000,S03,Omit treatment-only variable X7,X3_X6,0.11218275707008926,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,0.02800450043907999,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.3401365540425269,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.28322867751827846,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.45847492402987267,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.32971415348014765,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.11078299189440408,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.45885284237220236,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.3872863697264942,5000,8
-ind_S1_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.1117479972117767,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,0.021083527371970123,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.34447192379393865,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.2935871095278955,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.46355386012006183,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.33463242569172896,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.11835263972708725,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.4614670037911275,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.39646618073248396,5000,8
-ind_S1_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.23451224382742167,5000,8
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,0.01904838195099788,5000,7
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.3362431564797392,5000,7
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.28246606987437406,5000,7
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.45710199897365933,5000,7
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.32792669591319923,5000,7
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.10949740358109739,5000,7
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.4535545653129622,5000,7
-ind_S1_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.38773030073776443,5000,7
-ind_S1_5000,S05,Add outcome-only variable X8,INTERCEPT,0.02943680313842636,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X1,0.34762293095660723,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X2,0.29370220244976714,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X3,0.4644697664504845,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X4,0.3363688720918713,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X5,0.11978911930711823,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X6,0.46607054713893475,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X7,0.39564434366732226,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X8,-0.013843412393400348,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X1_X2,0.2333357900089848,5000,10
-ind_S1_5000,S05,Add outcome-only variable X8,X3_X6,0.11061640759188976,5000,10
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.02374999967798544,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X1,0.4150041230548307,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X2,0.21914939058516678,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X3,0.08296255065218817,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X4,0.494973021524941,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X5,0.27643278329275267,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X6,0.3145114861634778,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X7,0.4126152190655297,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.10217539416327037,2500,9
+cor_S2_2500,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.2534890941589059,2500,9
+cor_S2_2500,S02,Omit confounder X4,INTERCEPT,0.021708712346544593,2500,8
+cor_S2_2500,S02,Omit confounder X4,X1,0.5312032303250313,2500,8
+cor_S2_2500,S02,Omit confounder X4,X2,-0.07459333863005277,2500,8
+cor_S2_2500,S02,Omit confounder X4,X3,-0.32644985950491295,2500,8
+cor_S2_2500,S02,Omit confounder X4,X5,0.47728163233243887,2500,8
+cor_S2_2500,S02,Omit confounder X4,X6,0.03687393343099253,2500,8
+cor_S2_2500,S02,Omit confounder X4,X7,0.5472113957270287,2500,8
+cor_S2_2500,S02,Omit confounder X4,X1_X2,0.11030582449793419,2500,8
+cor_S2_2500,S02,Omit confounder X4,X3_X6,0.24332100486114844,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,INTERCEPT,0.016718302066102943,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X1,0.2798797271591033,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X2,0.26999580918472843,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X3,0.4576002578695113,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X4,0.5690889083652876,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X5,0.21712074462683612,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X6,0.2785016230638052,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X1_X2,0.08705847074781202,2500,8
+cor_S2_2500,S03,Omit treatment-only variable X7,X3_X6,0.24921147670916055,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,0.010431912516358308,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.4122209567249016,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.22713310499565867,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.09436922077403762,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.49824567587490565,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.27448011769761055,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.3153925094779776,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.4029487065494916,2500,8
+cor_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.23666529687756777,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,-0.011080761984727917,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.40023677457840356,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.21236346841343232,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.08827785049322479,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.4874185793274863,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.25821361556359973,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.3189553757628956,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.4051919092544012,2500,8
+cor_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.06522859962800936,2500,8
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,-0.018390686921425224,2500,7
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.3982179754791963,2500,7
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.21857380835093915,2500,7
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.09404784195427526,2500,7
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.48936162714112863,2500,7
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.25810595013467097,2500,7
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.31872389845125415,2500,7
+cor_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.3993507488008859,2500,7
+cor_S2_2500,S05,Add outcome-only variable X8,INTERCEPT,0.0246028126220193,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X1,0.4116252278928713,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X2,0.1631425854647625,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X3,0.12120920399440915,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X4,0.4755432030944716,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X5,0.25650083775073174,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X6,0.26439255389893745,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X7,0.3748841111154206,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X8,-0.05956758025978499,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X1_X2,0.10286082684610032,2500,10
+cor_S2_2500,S05,Add outcome-only variable X8,X3_X6,0.25469406898566815,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),INTERCEPT,0.050154816935676444,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1,0.4169392641395765,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X2,0.2236964907261833,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3,0.08707839848789878,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X4,0.49506333787432716,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X5,0.2770442473819028,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X6,0.31832704982353666,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X7,0.41058427619786636,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1_X2,0.11557470510459796,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X6,0.268288624380805,2500,10
+cor_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X4,0.10355611050141654,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),INTERCEPT,0.0008944893848230329,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1,0.41589758102144986,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X2,0.21829177277644782,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3,0.08338914338538143,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X4,0.49551315973151294,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X5,0.2771276916908109,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6,0.3157647480945666,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X7,0.4116379332207301,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1_X2,0.11967620580594175,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3_X6,0.3159144033167251,2500,10
+cor_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6_X7,-0.08210679926252587,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),INTERCEPT,0.06766972681244479,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X1,0.4150056330495465,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X2,0.22030889940377982,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X3,0.08689882876642081,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X4,0.4970911355352993,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X5,0.274006592272937,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X6,0.3125419734995052,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X7,0.4104132256780662,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X1_X2,0.10666313469880079,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X3_X6,0.2568380752351864,2500,10
+cor_S2_2500,S07,Add quadratic term not in the true model (X5^2),X5_X5,-0.048577926210921246,2500,10
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,INTERCEPT,0.026151050514762363,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X1,0.49223494802773465,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X2,-0.3040318544812688,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X3,-0.046553645277614596,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X5,0.33411089843483843,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X6,-0.1664555105585736,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X7,0.3224763026766089,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X8,-0.3111589484622314,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X1_X2,0.11253214924555784,2500,9
+cor_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X3_X6,0.25183147130203465,2500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.005419418932049919,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X1,0.2838621268370936,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X2,0.05528958636968009,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X3,0.24783552471048068,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X4,0.36748089996656946,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X5,0.18109486658776647,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X6,0.2446693029404648,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X7,0.31515714017394625,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.11885145740074278,500,9
+cor_S2_500,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.08334470022605338,500,9
+cor_S2_500,S02,Omit confounder X4,INTERCEPT,0.015888310931828672,500,8
+cor_S2_500,S02,Omit confounder X4,X1,0.323431805042824,500,8
+cor_S2_500,S02,Omit confounder X4,X2,-0.15557258472299965,500,8
+cor_S2_500,S02,Omit confounder X4,X3,0.0100110349286168,500,8
+cor_S2_500,S02,Omit confounder X4,X5,0.2983449637204283,500,8
+cor_S2_500,S02,Omit confounder X4,X6,0.076805251579901,500,8
+cor_S2_500,S02,Omit confounder X4,X7,0.38780683653908726,500,8
+cor_S2_500,S02,Omit confounder X4,X1_X2,0.12280885427198988,500,8
+cor_S2_500,S02,Omit confounder X4,X3_X6,0.08699389350218847,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,INTERCEPT,0.008383061664014105,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X1,0.14792398888830668,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X2,0.08513035195940061,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X3,0.5649598314643717,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X4,0.4168572690827682,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X5,0.12391262598892056,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X6,0.22756191184914704,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X1_X2,0.11386495687789025,500,8
+cor_S2_500,S03,Omit treatment-only variable X7,X3_X6,0.08076819515859314,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,-0.015260346198161412,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.29208792476773493,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.07061981852934397,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.23094739412577467,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.37001645772797176,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.2100706514183424,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.2253933085641272,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.309470882371327,500,8
+cor_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.0685080856150435,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,-0.003600657428850851,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.27980388198815986,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.05227313687464679,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.2290319635360405,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.37017757122688394,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.1885059605028507,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.24455396758072415,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.3112599007573319,500,8
+cor_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.11022890832693036,500,8
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,-0.021714384102160145,500,7
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.2903811918652186,500,7
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.06723514927104225,500,7
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.21155518100818915,500,7
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.371224587934775,500,7
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.2169876354660422,500,7
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.2249805397048722,500,7
+cor_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.30835568543847913,500,7
+cor_S2_500,S05,Add outcome-only variable X8,INTERCEPT,-0.0008621258026167353,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X1,0.26874212807663816,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X2,-0.1932172952994657,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X3,0.39602511376299643,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X4,0.2855939625465148,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X5,0.09936048447715558,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X6,0.023563785754882632,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X7,0.152801659039883,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X8,-0.2552409694838658,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X1_X2,0.1107761060898671,500,10
+cor_S2_500,S05,Add outcome-only variable X8,X3_X6,0.08598468991880412,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),INTERCEPT,0.02645954639240758,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1,0.2909969448527939,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X2,0.04601357132438729,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3,0.23519469818755512,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X4,0.36969310124725896,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X5,0.18501046442857064,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X6,0.23085092261904705,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X7,0.31956043624032515,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1_X2,0.13639675142663338,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X6,0.09019733233978759,500,10
+cor_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X4,0.093420261581606,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),INTERCEPT,0.04760289019338485,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1,0.2900979763760785,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X2,0.04114493783446188,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3,0.23997635182783011,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X4,0.3592934146682533,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X5,0.18842545146035658,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6,0.23182565989434906,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X7,0.32013568477440507,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1_X2,0.08138300186057283,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3_X6,-0.018620522573298635,500,10
+cor_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6_X7,0.1448424450278475,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),INTERCEPT,0.04713331024446498,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X1,0.2785840076751087,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X2,0.054047494169055056,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X3,0.2433516446262093,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X4,0.3644279676863798,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X5,0.1776773216048156,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X6,0.2491696318576582,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X7,0.31836806814964824,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X1_X2,0.121995472588257,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X3_X6,0.08248341259807808,500,10
+cor_S2_500,S07,Add quadratic term not in the true model (X5^2),X5_X5,-0.04522237347735458,500,10
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,INTERCEPT,0.002012307560210258,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X1,0.2897551443997063,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X2,-0.46828478563599824,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X3,0.31336609790000935,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X5,0.13428094985079483,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X6,-0.20791900841310232,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X7,0.11763597453145777,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X8,-0.39262574681399504,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X1_X2,0.10920788092841219,500,9
+cor_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X3_X6,0.08942837557175028,500,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.06433849353152579,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X1,0.37156354625913507,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X2,0.10581865517406745,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X3,0.013215605316829117,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X4,0.42637374469797673,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X5,0.3311705970009576,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X6,0.14993065431058508,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X7,0.48089672464807975,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.1342563351995187,5000,9
+cor_S2_5000,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.17656992868943625,5000,9
+cor_S2_5000,S02,Omit confounder X4,INTERCEPT,0.06235234636100319,5000,8
+cor_S2_5000,S02,Omit confounder X4,X1,0.4661291906699377,5000,8
+cor_S2_5000,S02,Omit confounder X4,X2,-0.1449271879636823,5000,8
+cor_S2_5000,S02,Omit confounder X4,X3,-0.3475931227418252,5000,8
+cor_S2_5000,S02,Omit confounder X4,X5,0.5096598586815209,5000,8
+cor_S2_5000,S02,Omit confounder X4,X6,-0.08597947599007355,5000,8
+cor_S2_5000,S02,Omit confounder X4,X7,0.6018793942449508,5000,8
+cor_S2_5000,S02,Omit confounder X4,X1_X2,0.12874910524379143,5000,8
+cor_S2_5000,S02,Omit confounder X4,X3_X6,0.17498062728784425,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,INTERCEPT,0.06666413067804917,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X1,0.21347574524634838,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X2,0.1570476295834954,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X3,0.4584535933739622,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X4,0.5134147451745517,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X5,0.25549185571639044,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X6,0.11365483796825131,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X1_X2,0.12958552370077003,5000,8
+cor_S2_5000,S03,Omit treatment-only variable X7,X3_X6,0.17606906071296333,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,0.046252991119993994,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.3744572194160485,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.10795708153192428,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.011429438682274749,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.4227618629500074,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.33435016703109727,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.14994777611205246,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.47666659323811994,5000,8
+cor_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.15238024440206363,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,0.04491353276308684,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.37053670845630693,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.10578092550490521,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.0039060203480108246,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.4255340916053675,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.33144987339495696,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.15462637727994552,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.47970915904472905,5000,8
+cor_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.10562937433974548,5000,8
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,0.032405764129359776,5000,7
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.37102713410652144,5000,7
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.10805663767220955,5000,7
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.0025613586413844786,5000,7
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.4224455651582022,5000,7
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.33324357059186893,5000,7
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.1538239792428746,5000,7
+cor_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.4772156491049729,5000,7
+cor_S2_5000,S05,Add outcome-only variable X8,INTERCEPT,0.06424214850012591,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X1,0.370605154279416,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X2,0.04551955936943886,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X3,0.04625632855281515,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X4,0.40279419796593025,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X5,0.3159509979488399,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X6,0.09551259408564178,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X7,0.441772599440128,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X8,-0.06332987797780108,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X1_X2,0.1339765609722062,5000,10
+cor_S2_5000,S05,Add outcome-only variable X8,X3_X6,0.17657997275541468,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),INTERCEPT,0.062393610150328405,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1,0.3715913051040373,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X2,0.10605831091324962,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3,0.012951551693812636,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X4,0.42645949157607277,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X5,0.33126227292735927,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X6,0.1500383478988267,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X7,0.48079678693127226,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1_X2,0.13350408160258323,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X6,0.17550700475230752,5000,10
+cor_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X4,-0.007037996852613698,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),INTERCEPT,0.060808472013785454,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1,0.371751418729054,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X2,0.10596526769379692,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3,0.013428895352387539,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X4,0.4262832727055458,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X5,0.331236578829863,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6,0.15015796702726453,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X7,0.48022691796367206,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1_X2,0.13674354856806467,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3_X6,0.1857038460245062,5000,10
+cor_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6_X7,-0.012975312343633652,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),INTERCEPT,0.07408636941527975,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X1,0.371807460384883,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X2,0.10554092268701525,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X3,0.012801815639637558,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X4,0.4260635275616599,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X5,0.33132640380817624,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X6,0.14956366321708822,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X7,0.48128490665163653,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X1_X2,0.13524717473016593,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X3_X6,0.17699381967003808,5000,10
+cor_S2_5000,S07,Add quadratic term not in the true model (X5^2),X5_X5,-0.010667569023856047,5000,10
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,INTERCEPT,0.06313804093268105,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X1,0.43639413872427124,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X2,-0.3622213815640258,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X3,-0.10163303346615205,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X5,0.3874363367475715,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X6,-0.2766294083069117,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X7,0.39624442336114885,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X8,-0.2917208256233855,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X1_X2,0.1290213881051631,5000,9
+cor_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X3_X6,0.1755413130449971,5000,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,-0.03832489179946651,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X1,0.38529528288644366,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X2,0.3267085692697807,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X3,0.4432547842424166,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X4,0.41886352648170183,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X5,0.11531736244704102,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X6,0.613483651184922,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X7,0.3424958010577557,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.30369004903165014,2500,9
+ind_S2_2500,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.0927707236408019,2500,9
+ind_S2_2500,S02,Omit confounder X4,INTERCEPT,-0.03354093927589964,2500,8
+ind_S2_2500,S02,Omit confounder X4,X1,0.37641699315157534,2500,8
+ind_S2_2500,S02,Omit confounder X4,X2,0.3169602888375006,2500,8
+ind_S2_2500,S02,Omit confounder X4,X3,0.4292629646247002,2500,8
+ind_S2_2500,S02,Omit confounder X4,X5,0.10100086051881753,2500,8
+ind_S2_2500,S02,Omit confounder X4,X6,0.5894258475605094,2500,8
+ind_S2_2500,S02,Omit confounder X4,X7,0.3387730579402119,2500,8
+ind_S2_2500,S02,Omit confounder X4,X1_X2,0.30401862077758873,2500,8
+ind_S2_2500,S02,Omit confounder X4,X3_X6,0.09465953567735486,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,INTERCEPT,-0.03521577522732227,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X1,0.3726172482991231,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X2,0.31878057755519956,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X3,0.4226518661484665,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X4,0.4142187704175481,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X5,0.10413065317607394,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X6,0.5994504476396312,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X1_X2,0.29088911134210166,2500,8
+ind_S2_2500,S03,Omit treatment-only variable X7,X3_X6,0.09856017069670416,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,-0.043312550589798396,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.36044514769882097,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.3120799215056151,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.44383392597729593,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.41785895929000544,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.10851652467166471,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.6099487066477185,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.3341044034981412,2500,8
+ind_S2_2500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.08747120167522938,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,-0.04483855752769764,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.3869415584429746,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.3255261846138389,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.4497371559988579,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.4187698426023301,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.1158058781368612,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.6153392686601018,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.3437075502001411,2500,8
+ind_S2_2500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.30134743905622907,2500,8
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,-0.04981791821764702,2500,7
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.361043717384773,2500,7
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.3107563740209906,2500,7
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.4495486164459217,2500,7
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.4179292790305964,2500,7
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.10909970864883582,2500,7
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.6112643256098426,2500,7
+ind_S2_2500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.3354121460870154,2500,7
+ind_S2_2500,S05,Add outcome-only variable X8,INTERCEPT,-0.038664090799997525,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X1,0.3847247355761392,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X2,0.327896281431646,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X3,0.444608420013081,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X4,0.41931963781602144,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X5,0.1149649766005461,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X6,0.6140851972819366,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X7,0.34257788027957203,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X8,0.04188162059535654,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X1_X2,0.3028873159561813,2500,10
+ind_S2_2500,S05,Add outcome-only variable X8,X3_X6,0.09423064065320795,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),INTERCEPT,-0.03972103940396701,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1,0.3853629834793582,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X2,0.32670498230690903,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3,0.4443649250991098,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X4,0.42005545268011457,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X5,0.11547900336080974,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X6,0.6134874611696554,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X7,0.3417574265477519,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1_X2,0.3041299125475688,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X6,0.09137107186391909,2500,10
+ind_S2_2500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X4,-0.024904249540496488,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),INTERCEPT,-0.03801695935590919,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1,0.38525574974497806,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X2,0.32655368821726233,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3,0.44317724282166987,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X4,0.4189828116822178,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X5,0.11524436654024559,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6,0.6134525315836394,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X7,0.34222274657414026,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1_X2,0.3037091275492295,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3_X6,0.09321454437753009,2500,10
+ind_S2_2500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6_X7,0.0047559812739671374,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),INTERCEPT,-0.042995501475846035,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X1,0.38505933251105834,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X2,0.32670889113261437,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X3,0.44319939284936255,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X4,0.4189196170901908,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X5,0.11506346647496017,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X6,0.6135271608814931,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X7,0.34247327810274775,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X1_X2,0.30384030498716735,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X3_X6,0.09287458895695475,2500,10
+ind_S2_2500,S07,Add quadratic term not in the true model (X5^2),X5_X5,0.004641605158398824,2500,10
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,INTERCEPT,-0.03435328220743397,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X1,0.37631351580863814,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X2,0.31847481380365356,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X3,0.43104733711812887,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X5,0.10102598729921403,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X6,0.5897063414785759,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X7,0.3385928860464993,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X8,0.0413186087006346,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X1_X2,0.30326623469188674,2500,9
+ind_S2_2500,S10,Omit confounder X4 and add outcome-only variable X8,X3_X6,0.09565772469181655,2500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,-0.05058222729877376,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X1,0.4825291728909678,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X2,0.2641239682345824,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X3,0.4069525886294784,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X4,0.38076087755218435,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X5,0.17339947055673316,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X6,0.5304907931600957,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X7,0.4603578739390314,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.21388794038164008,500,9
+ind_S2_500,S01,"All confounders, treatment-only variables and interactions",X3_X6,-0.09100495968762187,500,9
+ind_S2_500,S02,Omit confounder X4,INTERCEPT,-0.018826904977093693,500,8
+ind_S2_500,S02,Omit confounder X4,X1,0.48560117992545804,500,8
+ind_S2_500,S02,Omit confounder X4,X2,0.21887138429801115,500,8
+ind_S2_500,S02,Omit confounder X4,X3,0.4031591937819995,500,8
+ind_S2_500,S02,Omit confounder X4,X5,0.1654307031343931,500,8
+ind_S2_500,S02,Omit confounder X4,X6,0.5116543009911866,500,8
+ind_S2_500,S02,Omit confounder X4,X7,0.4896057538393855,500,8
+ind_S2_500,S02,Omit confounder X4,X1_X2,0.20019198884295095,500,8
+ind_S2_500,S02,Omit confounder X4,X3_X6,-0.08879980505054012,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,INTERCEPT,-0.08588160841955259,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X1,0.4574235916728539,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X2,0.28076885520122036,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X3,0.4391222926346241,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X4,0.4131261585781842,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X5,0.18218649379166274,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X6,0.5144923498492089,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X1_X2,0.23200004599212784,500,8
+ind_S2_500,S03,Omit treatment-only variable X7,X3_X6,-0.05532596653662995,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,-0.06057904178714448,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.43782973073771286,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.2772251311291617,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.38237901285227754,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.3733893365072144,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.16646435269234622,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.5249778832284028,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.46862133140894563,500,8
+ind_S2_500,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,-0.08488007634029239,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,-0.04727000763765647,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.4750439468881149,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.26116533255778646,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.4058798343104654,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.3808265031077673,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.17600602292226933,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.5292253831552277,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.4546807906179317,500,8
+ind_S2_500,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.2117972961408228,500,8
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,-0.0571446360808449,500,7
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.4312220601602558,500,7
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.2741456689946096,500,7
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.38213729956221065,500,7
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.3735732300206083,500,7
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.1690158113167909,500,7
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.5243415879217033,500,7
+ind_S2_500,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.4639421470754387,500,7
+ind_S2_500,S05,Add outcome-only variable X8,INTERCEPT,-0.07023969960984977,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X1,0.5232589960833103,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X2,0.2508145464170241,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X3,0.3961474639342051,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X4,0.3609397495616145,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X5,0.19207182227799716,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X6,0.5384109345936696,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X7,0.5084817356074591,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X8,0.2982913379011549,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X1_X2,0.2486295336063795,500,10
+ind_S2_500,S05,Add outcome-only variable X8,X3_X6,-0.07635852228019789,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),INTERCEPT,-0.052606065633283065,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1,0.47623554961393105,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X2,0.26770239164092513,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3,0.4171633333774113,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X4,0.3810831472500963,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X5,0.17785965993206682,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X6,0.5310490194382249,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X7,0.4579729688484266,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1_X2,0.2099746799159583,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X6,-0.09445249603928028,500,10
+ind_S2_500,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X4,-0.06510456826000743,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),INTERCEPT,-0.06224227479846789,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1,0.47385803753144773,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X2,0.2656379235147194,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3,0.41771524212866773,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X4,0.389350658798459,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X5,0.17191754184654634,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6,0.5315239867506752,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X7,0.49829476448370524,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1_X2,0.22027020403383255,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3_X6,-0.08086026951421228,500,10
+ind_S2_500,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6_X7,-0.2046321949021472,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),INTERCEPT,-0.033701114315685315,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X1,0.4817577023490772,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X2,0.2647291653849016,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X3,0.4067995652693171,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X4,0.38152026062076505,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X5,0.1718845599285713,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X6,0.529381888262637,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X7,0.4610489087804928,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X1_X2,0.21449214022670043,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X3_X6,-0.0912179994602685,500,10
+ind_S2_500,S07,Add quadratic term not in the true model (X5^2),X5_X5,-0.016775402344575044,500,10
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,INTERCEPT,-0.042778173504850345,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X1,0.5302521938109068,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X2,0.2077538587374563,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X3,0.3897098223203037,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X5,0.1876355312039306,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X6,0.5206770861099873,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X7,0.5392443848452172,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X8,0.3189602905081575,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X1_X2,0.23840664942774142,500,9
+ind_S2_500,S10,Omit confounder X4 and add outcome-only variable X8,X3_X6,-0.07724446972072142,500,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",INTERCEPT,0.04063349203970763,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X1,0.38029108941331863,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X2,0.3210682818629903,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X3,0.43120971949090825,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X4,0.36903499736772233,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X5,0.12983640101027738,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X6,0.40906285756554595,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X7,0.35366243209476195,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X1_X2,0.17215743112116838,5000,9
+ind_S2_5000,S01,"All confounders, treatment-only variables and interactions",X3_X6,0.09563228294022981,5000,9
+ind_S2_5000,S02,Omit confounder X4,INTERCEPT,0.040667544467469785,5000,8
+ind_S2_5000,S02,Omit confounder X4,X1,0.38125176664710136,5000,8
+ind_S2_5000,S02,Omit confounder X4,X2,0.3076293181184709,5000,8
+ind_S2_5000,S02,Omit confounder X4,X3,0.4097676517414124,5000,8
+ind_S2_5000,S02,Omit confounder X4,X5,0.12802644852981154,5000,8
+ind_S2_5000,S02,Omit confounder X4,X6,0.39969945916446126,5000,8
+ind_S2_5000,S02,Omit confounder X4,X7,0.33934410684486443,5000,8
+ind_S2_5000,S02,Omit confounder X4,X1_X2,0.1627693134098485,5000,8
+ind_S2_5000,S02,Omit confounder X4,X3_X6,0.09373533123718225,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,INTERCEPT,0.04095613147249318,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X1,0.3770661393768476,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X2,0.3062269255973758,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X3,0.41864512118030967,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X4,0.35564478096889307,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X5,0.12383874439593738,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X6,0.4046119516167896,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X1_X2,0.16500526404653518,5000,8
+ind_S2_5000,S03,Omit treatment-only variable X7,X3_X6,0.0879786112302078,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),INTERCEPT,0.0351851610931768,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X1,0.3787463760892964,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X2,0.3121403661851612,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3,0.42638160964836136,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X4,0.3654027290970128,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X5,0.1270574226589593,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X6,0.40477512692384626,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X7,0.34991542515172414,5000,8
+ind_S2_5000,S04_1,Omit confounder x confounder interaction (X1_X2),X3_X6,0.09634026462173585,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),INTERCEPT,0.033446058961561734,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1,0.38071009960953067,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X2,0.32044208117037193,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X3,0.43466530178032003,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X4,0.3682896698243759,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X5,0.1271709622113208,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X6,0.4063684350790884,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X7,0.3515287274654766,5000,8
+ind_S2_5000,S04_2,Omit confounder x treatment-only interaction (X3_X6),X1_X2,0.17267520995495328,5000,8
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",INTERCEPT,0.028098436037782566,5000,7
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X1,0.3794941683108804,5000,7
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X2,0.3116916727885006,5000,7
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X3,0.43027803527554226,5000,7
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X4,0.36444816718524625,5000,7
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X5,0.12482320202489713,5000,7
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X6,0.40239834074349246,5000,7
+ind_S2_5000,S04_3,"Omit all interactions (X1_X2, X3_X6)",X7,0.3479938309922961,5000,7
+ind_S2_5000,S05,Add outcome-only variable X8,INTERCEPT,0.04087912900253096,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X1,0.3801908926848613,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X2,0.32134097828002417,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X3,0.43098419171994196,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X4,0.3689208837986605,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X5,0.12974446398073314,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X6,0.4090549057261346,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X7,0.3537829694516364,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X8,-0.00809419983213916,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X1_X2,0.1721263257265329,5000,10
+ind_S2_5000,S05,Add outcome-only variable X8,X3_X6,0.09547266415903033,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),INTERCEPT,0.040246960674698115,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1,0.38036536232576895,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X2,0.3211104092846697,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3,0.43147816940214195,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X4,0.3688859020543014,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X5,0.12979550406944354,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X6,0.40901349209734705,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X7,0.3535937388657151,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X1_X2,0.1721210465700788,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X6,0.0952522411559899,5000,10
+ind_S2_5000,S06_1,Add incorrect confounder x confounder interaction (X3_X4),X3_X4,-0.004937813052623657,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),INTERCEPT,0.04195092611169499,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1,0.38043207887876795,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X2,0.3214552828652373,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3,0.4324922985131608,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X4,0.369187058491581,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X5,0.1306650042489769,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6,0.409627265982213,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X7,0.35546222330802113,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X1_X2,0.17166201842130105,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X3_X6,0.09837388374473574,5000,10
+ind_S2_5000,S06_2,Add incorrect treatment-only x treatment-only interaction (X6_X7),X6_X7,0.0423401609904869,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),INTERCEPT,0.056284286022142443,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X1,0.3804963781329112,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X2,0.32123421830720883,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X3,0.4310404196164923,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X4,0.369893931371215,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X5,0.1303926549402819,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X6,0.40883264734660485,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X7,0.35447922967787576,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X1_X2,0.17234366399083426,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X3_X6,0.09511550496691286,5000,10
+ind_S2_5000,S07,Add quadratic term not in the true model (X5^2),X5_X5,-0.015969199908710575,5000,10
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,INTERCEPT,0.04104994497416238,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X1,0.3811221541750891,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X2,0.3079636979674971,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X3,0.4095033069744785,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X5,0.12787610134349833,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X6,0.3996571641784269,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X7,0.33950378175938956,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X8,-0.012339583009254348,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X1_X2,0.16275348653918123,5000,9
+ind_S2_5000,S10,Omit confounder X4 and add outcome-only variable X8,X3_X6,0.0935254531232297,5000,9

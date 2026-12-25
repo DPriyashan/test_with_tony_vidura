@@ -212,13 +212,12 @@
     },
     "S07": {
         "label": "Functional-form misspecification",
-        "description": "Add quadratic terms not in the true model (X1^2, X2^2)",
+        "description": "Add quadratic term not in the true model (X5^2)",
         "omit_main": [],
         "omit_interactions": [],
         "add_main": [],
         "add_interactions": [
-            "X1_X1",
-            "X2_X2"
+            "X5_X5"
         ],
         "model_class": "logit",
         "main_effects": [
@@ -233,8 +232,7 @@
         "interactions": [
             "X1_X2",
             "X3_X6",
-            "X1_X1",
-            "X2_X2"
+            "X5_X5"
         ]
     },
     "S08_1": {
@@ -375,13 +373,12 @@
     },
     "S09_3_RF": {
         "label": "Functional-form misspecification + model class (RF)",
-        "description": "Add quadratic terms (X1^2, X2^2); random forest propensity model",
+        "description": "Add quadratic term (X5^2); random forest propensity model",
         "omit_main": [],
         "omit_interactions": [],
         "add_main": [],
         "add_interactions": [
-            "X1_X1",
-            "X2_X2"
+            "X5_X5"
         ],
         "model_class": "rf",
         "main_effects": [
@@ -396,19 +393,17 @@
         "interactions": [
             "X1_X2",
             "X3_X6",
-            "X1_X1",
-            "X2_X2"
+            "X5_X5"
         ]
     },
     "S09_3_SVM": {
         "label": "Functional-form misspecification + model class (SVM)",
-        "description": "Add quadratic terms (X1^2, X2^2); SVM (RBF kernel) propensity model",
+        "description": "Add quadratic term (X5^2); SVM (RBF kernel) propensity model",
         "omit_main": [],
         "omit_interactions": [],
         "add_main": [],
         "add_interactions": [
-            "X1_X1",
-            "X2_X2"
+            "X5_X5"
         ],
         "model_class": "svm",
         "main_effects": [
@@ -423,8 +418,85 @@
         "interactions": [
             "X1_X2",
             "X3_X6",
-            "X1_X1",
-            "X2_X2"
+            "X5_X5"
+        ]
+    },
+    "S10": {
+        "label": "Combined covariate misspecification",
+        "description": "Omit confounder X4 and add outcome-only variable X8",
+        "omit_main": [
+            "X4"
+        ],
+        "omit_interactions": [],
+        "add_main": [
+            "X8"
+        ],
+        "add_interactions": [],
+        "model_class": "logit",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X5",
+            "X6",
+            "X7",
+            "X8"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S10_RF": {
+        "label": "Combined covariate misspecification (RF)",
+        "description": "Omit confounder X4 and add outcome-only variable X8; random forest propensity model",
+        "omit_main": [
+            "X4"
+        ],
+        "omit_interactions": [],
+        "add_main": [
+            "X8"
+        ],
+        "add_interactions": [],
+        "model_class": "rf",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X5",
+            "X6",
+            "X7",
+            "X8"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
+        ]
+    },
+    "S10_SVM": {
+        "label": "Combined covariate misspecification (SVM)",
+        "description": "Omit confounder X4 and add outcome-only variable X8; SVM (RBF kernel) propensity model",
+        "omit_main": [
+            "X4"
+        ],
+        "omit_interactions": [],
+        "add_main": [
+            "X8"
+        ],
+        "add_interactions": [],
+        "model_class": "svm",
+        "main_effects": [
+            "X1",
+            "X2",
+            "X3",
+            "X5",
+            "X6",
+            "X7",
+            "X8"
+        ],
+        "interactions": [
+            "X1_X2",
+            "X3_X6"
         ]
     }
 }

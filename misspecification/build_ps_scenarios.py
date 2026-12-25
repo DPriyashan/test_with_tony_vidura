@@ -21,21 +21,23 @@ Scenario map (misspecification of the WORKING model only):
     S05    Include irrelevant predictor (outcome-only)    : add X8
     S06_1  Incorrect interaction (confounder x confounder): add X3_X4
     S06_2  Incorrect interaction (treatment-only pair)    : add X6_X7
-    S07    Functional-form misspecification               : add X1^2, X2^2
+    S07    Functional-form misspecification               : add X5^2
     S08_1  Model-class misspecification                   : random forest PS
     S08_2  Model-class misspecification                   : SVM (RBF) PS
     S09_1_RF / S09_1_SVM  Omit X4          + RF / SVM PS model
     S09_2_RF / S09_2_SVM  Omit X1_X2       + RF / SVM PS model
-    S09_3_RF / S09_3_SVM  Add X1^2, X2^2   + RF / SVM PS model
-  (S08 and S09 use the same terms as the named scenario; only the PS model
-   class changes, see MODEL_CLASS_BY_SCENARIO in _ps_wrapper.py.)
+    S09_3_RF / S09_3_SVM  Add X5^2   + RF / SVM PS model
+    S10    Omit X4 + add X8 (Logistic Regression)
+    S10_RF / S10_SVM  Omit X4 + add X8 + RF / SVM PS model
+  (S08, S09 and the RF/SVM versions of S10 use the same terms as their
+   corresponding specifications; only the PS model class changes.)
 
 The input dataset must contain X1-X12. Only the selected terms enter the
 propensity-score model; the full X1-X12 matrix is kept separately for CATE
 estimation.
 
 Output (one folder per dataset, e.g. cor_S1_2500):
-    one CSV per scenario ID (S01.csv ... S09_3_SVM.csv)
+    one CSV per scenario ID (21 scenario-specific CSV files)
 
 WHERE TO SAVE IT
 ----------------
@@ -196,8 +198,9 @@ def make_spec(
 # The master table: scenario ID -> specification. This is imported by other
 # files. Reading guide: S01 correct; S02 omit a confounder; S03 omit a
 # treatment-only variable; S04 omit interactions; S05 add an irrelevant
-# variable; S06 add a wrong interaction; S07 add squares (wrong functional
-# form); S08 correct terms but RF / SVM model; S09 = a wrong term set + RF/SVM.
+# variable; S06 add a wrong interaction; S07 add X5^2; S08 correct terms
+# but RF / SVM model; S09 = selected wrong term sets + RF/SVM; S10 combines
+# omission of X4 with addition of outcome-only X8.
 SCENARIO_DEFINITIONS = {
     "S01": make_spec(
         "Correct specification",
@@ -245,8 +248,8 @@ SCENARIO_DEFINITIONS = {
     ),
     "S07": make_spec(
         "Functional-form misspecification",
-        "Add quadratic terms not in the true model (X1^2, X2^2)",
-        add_interactions=["X1_X1", "X2_X2"],
+        "Add quadratic term not in the true model (X5^2)",
+        add_interactions=["X5_X5"],
     ),
     # S08: the second KIND of misspecification. The TRUE PS is logistic, so a
     # logit with correct terms (S01) is correct. Here the terms are correct but
@@ -268,7 +271,7 @@ SCENARIO_DEFINITIONS = {
 # S09: selected combinations of a term misspecification with an RF / SVM
 # propensity model.
 # Each base below is a (label, description, changes) triple; the loop after it
-# creates BOTH an _RF and an _SVM version, i.e. 6 extra scenarios (12 + 6 = 18 in total).
+# creates BOTH an _RF and an _SVM version, i.e. 6 extra scenarios.
 _S09_BASES = {
     "S09_1": (
         "Confounder omission + model class",
@@ -282,8 +285,8 @@ _S09_BASES = {
     ),
     "S09_3": (
         "Functional-form misspecification + model class",
-        "Add quadratic terms (X1^2, X2^2)",
-        dict(add_interactions=["X1_X1", "X2_X2"]),
+        "Add quadratic term (X5^2)",
+        dict(add_interactions=["X5_X5"]),
     ),
 }
 
@@ -299,7 +302,26 @@ for _base_id, (_label, _desc, _kwargs) in _S09_BASES.items():
             **_kwargs,
         )
 
-# Ordered list of all scenario IDs: S01 ... S09_3_SVM (18 scenarios).
+# S10: combine the two covariate misspecifications from S02 and S05.
+# The logistic-regression version is S10; RF and SVM versions are added below.
+SCENARIO_DEFINITIONS["S10"] = make_spec(
+    "Combined covariate misspecification",
+    "Omit confounder X4 and add outcome-only variable X8",
+    omit_main=["X4"],
+    add_main=["X8"],
+)
+
+for _suffix, _cls, _name in (("RF", "rf", "random forest"),
+                             ("SVM", "svm", "SVM (RBF kernel)")):
+    SCENARIO_DEFINITIONS[f"S10_{_suffix}"] = make_spec(
+        f"Combined covariate misspecification ({_suffix})",
+        f"Omit confounder X4 and add outcome-only variable X8; {_name} propensity model",
+        omit_main=["X4"],
+        add_main=["X8"],
+        model_class=_cls,
+    )
+
+# Ordered list of all scenario IDs (18 previous + S10, S10_RF and S10_SVM).
 SCENARIO_IDS = list(SCENARIO_DEFINITIONS)
 
 

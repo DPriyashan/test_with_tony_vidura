@@ -1,636 +1,322 @@
 """
 simulation/metrics.py
 
-Performance metrics for Conditional Average Treatment Effect (CATE)
-estimation in Monte Carlo simulations.
+Performance metrics for CATE and propensity-score estimation in Monte Carlo
+simulations.
 
-Per-replicate metrics
----------------------
-bias:
-    Mean signed CATE estimation error.
+This module calculates:
+1. Per-replication CATE metrics.
+2. Across-replication CATE summaries and Monte Carlo uncertainty.
+3. Train/test CATE metrics for each replication.
+4. Optional train/test propensity-score metrics for each replication.
+5. Across-replication train/test CATE and propensity-score summaries.
 
-abs_bias:
-    Absolute bias of the replicate: |mean(cate_hat - cate_true)|.
-
-mse:
-    Mean squared CATE estimation error.
-
-rmse:
-    Square root of the replicate-level MSE.
-
-pehe:
-    Precision in Estimation of Heterogeneous Effect:
-    sqrt(mean((cate_hat - cate_true)^2)).
-
-coverage:
-    Proportion of true individual CATE values contained in their
-    estimated confidence intervals.
-
-ci_width:
-    Mean width of the individual-level confidence intervals.
-
-Note:
-    Under these definitions, replicate-level RMSE and PEHE are
-    mathematically identical.
-
-Across-replicate aggregation
-----------------------------
-mean_bias:
-    Mean of replicate-level bias values.
-
-mean_mse:
-    Mean of replicate-level MSE values.
-
-rmse:
-    Square root of mean replicate-level MSE.
-
-mean_pehe:
-    Mean of replicate-level PEHE values.
-
-mean_coverage:
-    Mean of replicate-level coverage values.
-
-mean_ci_width:
-    Mean of replicate-level CI widths.
-
-n_replicates:
-    Number of replicate rows included in the aggregation.
-
-Monte Carlo uncertainty (to justify the number of replications)
----------------------------------------------------------------
-For each performance measure (bias, mse, pehe, rmse) the aggregation also
-returns four values, following Morris, White and Crowther (2019):
-
-    mean      the mean performance measure over the R replications
-              (mean_bias, mean_mse, mean_pehe; rmse = sqrt(mean_mse))
-    sd_*      standard deviation of the replicate-level values (ddof = 1)
-    mcse_*    Monte Carlo standard error = sd / sqrt(R)
-              (for rmse: delta method, mcse_mse / (2 * rmse))
-    mc_lower_*, mc_upper_*
-              95% Monte Carlo interval = mean -/+ 1.96 * mcse
-
-The MCSE is the uncertainty in a reported number that is caused only by
-using a finite number of replications. It shrinks like 1 / sqrt(R).
-
-Important:
-    CI metrics are calculated only when both ci_lower and ci_upper
-    are supplied. This module does not generate confidence intervals.
-
-WHERE TO SAVE IT
-----------------
+Save this file as:
     project_root/simulation/metrics.py
 
-PURPOSE
--------
-The scoring rules. Given the true CATE and an estimator's CATE estimates it
-computes the per-replication errors, and it aggregates them across the
-replications of a cell, with Monte Carlo uncertainty.
-
-HOW IT CONNECTS TO THE OTHER SCRIPTS
-------------------------------------
-  Called by  simulation/run_monte_carlo.py:
-               compute_replicate_metrics  once per replication and estimator
-               aggregate_replicate_metrics once per cell and estimator
-  Output feeds   plots.py, mcse_report.py, compare_scenarios.py (through the
-                 columns of all_metrics_long.csv, e.g. rmse, mean_bias,
-                 sd_*, mcse_*, mc_lower_*, mc_upper_*).
-  Needs      nothing else from the project (only numpy).
-
-WHAT THIS CODE DOES NOT DO
---------------------------
-  * It does not fit models, generate data or draw figures.
-  * It does not make confidence intervals; coverage and width are only computed
-    when intervals are supplied (they are off in the main study).
-  * Per replication RMSE and PEHE are the same number (see the note above).
-
-FUNCTION MAP
-------------
-  _validate_cate_inputs, _validate_interval_inputs   input checks
-  bias, mse, rmse, pehe, coverage, ci_width           single metrics
-  compute_replicate_metrics                           all metrics of one replication
-  monte_carlo_summary                                 mean, SD, MCSE, 95% interval
-  replications_needed                                 R for a target MCSE
-  aggregate_replicate_metrics                         one row per cell and estimator
+Important:
+- This module calculates metrics; it does not save CSV files itself.
+- run_monte_carlo.py must call these functions and save their returned values.
+- PEHE and CATE RMSE are identical under the definitions used here.
+- Confidence-interval metrics are calculated only when interval bounds are
+  supplied by the estimator.
 """
 
-import numpy as np   # built-in library: arrays, mean, sqrt, isfinite, ...
-
-# Notation used in the comments below:
-#   cate_true = true effect of each person (tau), known because we simulate the data
-#   cate_hat  = the estimator's estimate for each person
-#   error     = cate_hat - cate_true  (positive = the estimator over-estimates)
+import numpy as np
+import pandas as pd
+from scipy.stats import spearmanr
+from sklearn.metrics import roc_auc_score
 
 
 # ============================================================
-# 1. VALIDATION
+# 1. CONSTANTS AND VALIDATION
 # ============================================================
-# Small private helpers (the leading underscore means "used only in this file").
-# They stop the run early, with a clear message, if the inputs are wrong,
-# instead of giving silently wrong numbers.
+
+Z_95 = 1.959963984540054
+
 
 def _validate_cate_inputs(cate_true, cate_hat):
-    """Return validated one-dimensional float arrays."""
-
-    # Step 1: turn both inputs into flat float arrays (one number per person).
+    """Convert CATE inputs to finite, non-empty, equal-length 1-D arrays."""
     cate_true = np.asarray(cate_true, dtype=float).ravel()
     cate_hat = np.asarray(cate_hat, dtype=float).ravel()
 
-    # Step 2: not empty, same length, and no NaN / infinite values.
     if cate_true.size == 0:
-        raise ValueError(
-            "cate_true and cate_hat must not be empty."
-        )
+        raise ValueError("cate_true and cate_hat must not be empty.")
 
     if cate_true.size != cate_hat.size:
         raise ValueError(
-            "cate_true and cate_hat must have the same number "
-            "of observations.\n"
-            f"cate_true length: {cate_true.size}\n"
-            f"cate_hat length: {cate_hat.size}"
+            "cate_true and cate_hat must have the same length. "
+            f"Got {cate_true.size} and {cate_hat.size}."
         )
 
     if not np.all(np.isfinite(cate_true)):
-        raise ValueError(
-            "cate_true contains non-finite values."
-        )
+        raise ValueError("cate_true contains non-finite values.")
 
     if not np.all(np.isfinite(cate_hat)):
-        raise ValueError(
-            "cate_hat contains non-finite values."
-        )
+        raise ValueError("cate_hat contains non-finite values.")
 
     return cate_true, cate_hat
 
 
 def _validate_interval_inputs(cate_true, ci_lower, ci_upper):
     """Validate individual-level confidence interval bounds."""
-
-    # (Only used when confidence intervals are supplied; they are off in the
-    # main study.) Checks: same length as cate_true, finite, lower <= upper.
     ci_lower = np.asarray(ci_lower, dtype=float).ravel()
     ci_upper = np.asarray(ci_upper, dtype=float).ravel()
 
-    if (
-        ci_lower.size != cate_true.size
-        or ci_upper.size != cate_true.size
-    ):
+    if ci_lower.size != cate_true.size or ci_upper.size != cate_true.size:
         raise ValueError(
-            "ci_lower and ci_upper must have the same number "
-            "of observations as cate_true.\n"
-            f"cate_true length: {cate_true.size}\n"
-            f"ci_lower length: {ci_lower.size}\n"
-            f"ci_upper length: {ci_upper.size}"
+            "ci_lower and ci_upper must have the same length as cate_true."
         )
 
     if not np.all(np.isfinite(ci_lower)):
-        raise ValueError(
-            "ci_lower contains non-finite values."
-        )
+        raise ValueError("ci_lower contains non-finite values.")
 
     if not np.all(np.isfinite(ci_upper)):
-        raise ValueError(
-            "ci_upper contains non-finite values."
-        )
+        raise ValueError("ci_upper contains non-finite values.")
 
     if np.any(ci_lower > ci_upper):
-        raise ValueError(
-            "ci_lower must not exceed ci_upper."
-        )
+        raise ValueError("ci_lower must not exceed ci_upper.")
 
     return ci_lower, ci_upper
 
 
+def _validate_binary_treatment(D, expected_length=None):
+    """Validate a binary treatment vector containing only 0 and 1."""
+    D = np.asarray(D).ravel()
+
+    if expected_length is not None and D.size != expected_length:
+        raise ValueError(
+            f"D must have length {expected_length}; received {D.size}."
+        )
+
+    if D.size == 0:
+        raise ValueError("D must not be empty.")
+
+    if not np.all(np.isin(D, [0, 1])):
+        raise ValueError("D must contain only binary values 0 and 1.")
+
+    return D.astype(int)
+
+
+def _validate_propensity_scores(e_true, e_hat, D):
+    """Validate true/estimated propensity scores and treatment indicator."""
+    e_true, e_hat = _validate_cate_inputs(e_true, e_hat)
+    D = _validate_binary_treatment(D, expected_length=e_true.size)
+
+    if np.any((e_true < 0) | (e_true > 1)):
+        raise ValueError("True propensity scores must lie in [0, 1].")
+
+    if np.any((e_hat < 0) | (e_hat > 1)):
+        raise ValueError("Estimated propensity scores must lie in [0, 1].")
+
+    return e_true, e_hat, D
+
+
 # ============================================================
-# 2. INDIVIDUAL METRIC FUNCTIONS
+# 2. INDIVIDUAL CATE METRICS
 # ============================================================
 
-# These single-metric functions are the textbook formulas. They are not called
-# by the simulation directly (compute_replicate_metrics below repeats the same
-# calculations in one pass) but are useful for checking and for stand-alone use.
-
-# Bias = average of (cate_hat - cate_true). Positive = over-estimates on average,
-# negative = under-estimates. Errors of opposite sign can cancel out.
 def bias(cate_true, cate_hat):
-    """Calculate mean signed CATE estimation error."""
-
-    cate_true, cate_hat = _validate_cate_inputs(
-        cate_true, cate_hat
-    )
-
-    return float(np.mean(cate_hat - cate_true))
+    """Mean signed CATE estimation error: positive means overestimation."""
+    true, hat = _validate_cate_inputs(cate_true, cate_hat)
+    return float(np.mean(hat - true))
 
 
-# MSE = average of (error squared). Squaring stops positive and negative errors
-# cancelling and punishes large errors more.
 def mse(cate_true, cate_hat):
-    """Calculate mean squared CATE estimation error."""
-
-    cate_true, cate_hat = _validate_cate_inputs(
-        cate_true, cate_hat
-    )
-
-    return float(np.mean((cate_hat - cate_true) ** 2))
+    """Mean squared CATE estimation error."""
+    true, hat = _validate_cate_inputs(cate_true, cate_hat)
+    return float(np.mean((hat - true) ** 2))
 
 
-# RMSE = square root of MSE. Same units as the CATE, so easier to read.
 def rmse(cate_true, cate_hat):
-    """Calculate root mean squared CATE estimation error."""
-
+    """Root mean squared CATE estimation error."""
     return float(np.sqrt(mse(cate_true, cate_hat)))
 
 
-# PEHE (Precision in Estimation of Heterogeneous Effect) = sqrt(mean squared
-# error of the individual effects). With known true CATEs it equals RMSE.
 def pehe(cate_true, cate_hat):
-    """
-    Calculate individual-level PEHE.
-
-    Under this definition, PEHE equals RMSE.
-    """
-
+    """Precision in Estimation of Heterogeneous Effect; equals RMSE here."""
     return float(np.sqrt(mse(cate_true, cate_hat)))
 
 
-# Coverage = share of people whose TRUE effect lies inside their confidence
-# interval. For 95% intervals it should be close to 0.95. (Off in the main study.)
 def coverage(cate_true, ci_lower, ci_upper):
-    """
-    Calculate empirical individual-level CATE interval coverage.
+    """Proportion of true individual CATE values inside their intervals."""
+    cate_true = np.asarray(cate_true, dtype=float).ravel()
 
-    Returns the proportion of true CATE values inside their
-    corresponding confidence intervals.
-    """
-
-    cate_true = np.asarray(
-        cate_true, dtype=float
-    ).ravel()
-
-    if cate_true.size == 0:
-        raise ValueError(
-            "cate_true must not be empty."
-        )
-
-    if not np.all(np.isfinite(cate_true)):
-        raise ValueError(
-            "cate_true contains non-finite values."
-        )
+    if cate_true.size == 0 or not np.all(np.isfinite(cate_true)):
+        raise ValueError("cate_true must be non-empty and finite.")
 
     ci_lower, ci_upper = _validate_interval_inputs(
         cate_true, ci_lower, ci_upper
     )
 
-    # True where the true effect is inside [lower, upper]; the mean of these
-    # True/False values is the proportion inside.
-    inside = (
-        (cate_true >= ci_lower)
-        & (cate_true <= ci_upper)
-    )
-
-    return float(np.mean(inside))
+    return float(np.mean(
+        (cate_true >= ci_lower) & (cate_true <= ci_upper)
+    ))
 
 
-# Average length of the intervals: narrower = more precise (if coverage is fine).
 def ci_width(ci_lower, ci_upper):
-    """Calculate mean individual-level confidence interval width."""
+    """Mean width of individual-level confidence intervals."""
+    ci_lower = np.asarray(ci_lower, dtype=float).ravel()
+    ci_upper = np.asarray(ci_upper, dtype=float).ravel()
 
-    ci_lower = np.asarray(
-        ci_lower, dtype=float
-    ).ravel()
-
-    ci_upper = np.asarray(
-        ci_upper, dtype=float
-    ).ravel()
-
-    if (
-        ci_lower.size == 0
-        or ci_lower.size != ci_upper.size
-    ):
+    if ci_lower.size == 0 or ci_lower.size != ci_upper.size:
         raise ValueError(
-            "ci_lower and ci_upper must be non-empty "
-            "and have the same length."
+            "ci_lower and ci_upper must be non-empty and equal in length."
         )
 
-    if (
-        not np.all(np.isfinite(ci_lower))
-        or not np.all(np.isfinite(ci_upper))
-    ):
-        raise ValueError(
-            "Interval bounds contain non-finite values."
-        )
+    if not np.all(np.isfinite(ci_lower)) or not np.all(np.isfinite(ci_upper)):
+        raise ValueError("Interval bounds must be finite.")
 
     if np.any(ci_lower > ci_upper):
-        raise ValueError(
-            "ci_lower must not exceed ci_upper."
-        )
+        raise ValueError("ci_lower must not exceed ci_upper.")
 
     return float(np.mean(ci_upper - ci_lower))
 
 
 # ============================================================
-# 3. PER-REPLICATE METRICS
+# 3. PER-REPLICATION CATE METRICS
 # ============================================================
 
-# Called by run_monte_carlo.run_one_replicate for every estimator in every
-# replication. Input: the true and estimated CATE of the n people of ONE dataset.
-# Output: a dictionary with ONE number per metric for that replication.
 def compute_replicate_metrics(
     cate_true,
     cate_hat,
     ci_lower=None,
     ci_upper=None,
 ):
-    """
-    Calculate performance metrics for one Monte Carlo replicate.
-
-    Parameters
-    ----------
-    cate_true : array-like
-        True individual-level CATE values.
-
-    cate_hat : array-like
-        Estimated individual-level CATE values.
-
-    ci_lower : array-like, optional
-        Lower confidence interval bound for each observation.
-
-    ci_upper : array-like, optional
-        Upper confidence interval bound for each observation.
-
-    Returns
-    -------
-    dict
-        Always includes:
-            bias, mse, rmse, pehe
-
-        When both interval bounds are supplied:
-            coverage, ci_width
-    """
-
-    # Step 1: intervals must come as a pair, or not at all.
+    """Calculate CATE metrics for one replication and one estimator."""
     if (ci_lower is None) != (ci_upper is None):
-        raise ValueError(
-            "Provide both ci_lower and ci_upper, or neither."
-        )
+        raise ValueError("Provide both ci_lower and ci_upper, or neither.")
 
-    # Step 2: check the inputs.
-    cate_true, cate_hat = _validate_cate_inputs(
-        cate_true, cate_hat
-    )
-
-    # Step 3: the error of each person, then the summary numbers.
-    #   bias     = mean of the errors (signed)
-    #   abs_bias = |bias| of this replication
-    #   mse      = mean of the squared errors
-    #   rmse     = sqrt(mse);  pehe = the same number (see the note above)
-    error = cate_hat - cate_true
+    true, hat = _validate_cate_inputs(cate_true, cate_hat)
+    error = hat - true
     mse_value = float(np.mean(error ** 2))
     rmse_value = float(np.sqrt(mse_value))
+    bias_value = float(np.mean(error))
 
     result = {
-        "bias": float(np.mean(error)),
-        "abs_bias": float(abs(np.mean(error))),
+        "bias": bias_value,
+        "abs_bias": abs(bias_value),
         "mse": mse_value,
         "rmse": rmse_value,
         "pehe": rmse_value,
     }
 
-    # Step 4: coverage and width, only if intervals were supplied.
     if ci_lower is not None:
-        ci_lower, ci_upper = _validate_interval_inputs(
-            cate_true, ci_lower, ci_upper
-        )
-
-        inside = (
-            (cate_true >= ci_lower)
-            & (cate_true <= ci_upper)
-        )
-
-        result["coverage"] = float(
-            np.mean(inside)
-        )
-
-        result["ci_width"] = float(
-            np.mean(ci_upper - ci_lower)
-        )
+        lower, upper = _validate_interval_inputs(true, ci_lower, ci_upper)
+        result["coverage"] = float(np.mean(
+            (true >= lower) & (true <= upper)
+        ))
+        result["ci_width"] = float(np.mean(upper - lower))
 
     return result
 
 
 # ============================================================
-# 4. ACROSS-REPLICATE AGGREGATION
+# 4. MONTE CARLO SUMMARIES AND LEGACY AGGREGATION
 # ============================================================
-
-# Multiplier for a 95% Monte Carlo interval (normal approximation):
-# 95% of a normal distribution lies within 1.96 standard errors of the mean.
-Z_95 = 1.959963984540054
-
 
 def monte_carlo_summary(values):
     """
-    Monte Carlo uncertainty of the mean of replicate-level values.
+    Return mean, sample SD, MCSE and 95% Monte Carlo interval.
 
-    Returns a dict with:
-        mean, sd (ddof = 1), mcse = sd / sqrt(R), and the 95% Monte Carlo
-        interval mean -/+ 1.96 * mcse.
-
-    With a single replicate the SD, MCSE and interval are NaN.
+    Non-finite values are rejected here. Use _nan_aware_summary for metrics
+    where NaN is a legitimate result (e.g. AUC if a class is absent).
     """
-
-    # Idea: the cell's result (e.g. mean MSE) is an average over R replications,
-    # so it carries random error from using only R of them. The standard error
-    # of that average is  SD / sqrt(R)  (the MCSE). More replications -> smaller MCSE.
     values = np.asarray(values, dtype=float).ravel()
+
+    if values.size == 0:
+        raise ValueError("values must not be empty.")
+
+    if not np.all(np.isfinite(values)):
+        raise ValueError("values contains non-finite values.")
+
     count = values.size
+    mean_value = float(np.mean(values))
 
-    mean = float(np.mean(values))
-
-    # With one replication there is no spread to measure.
     if count < 2:
         return {
-            "mean": mean,
+            "mean": mean_value,
             "sd": np.nan,
             "mcse": np.nan,
             "lower": np.nan,
             "upper": np.nan,
         }
 
-    # ddof=1: sample standard deviation (divide by R - 1).
-    sd = float(np.std(values, ddof=1))
-    mcse = sd / float(np.sqrt(count))
+    sd_value = float(np.std(values, ddof=1))
+    mcse_value = sd_value / np.sqrt(count)
 
     return {
-        "mean": mean,
-        "sd": sd,
-        "mcse": mcse,
-        "lower": mean - Z_95 * mcse,
-        "upper": mean + Z_95 * mcse,
+        "mean": mean_value,
+        "sd": sd_value,
+        "mcse": mcse_value,
+        "lower": mean_value - Z_95 * mcse_value,
+        "upper": mean_value + Z_95 * mcse_value,
     }
 
 
 def replications_needed(sd, target_mcse):
-    """
-    Number of replications R that gives a Monte Carlo standard error of
-    at most target_mcse, for replicate-level standard deviation sd:
+    """Calculate R = ceil((SD / target MCSE)^2)."""
+    sd = float(sd)
+    target_mcse = float(target_mcse)
 
-        R = (sd / target_mcse) ** 2
-    """
+    if not np.isfinite(sd) or sd < 0:
+        raise ValueError("sd must be finite and non-negative.")
 
-    # Rearranging MCSE = sd / sqrt(R) for R. Used to justify the number of
-    # replications. (mcse_report.py uses the RMSE version of this formula.)
-    if target_mcse <= 0:
-        raise ValueError("target_mcse must be positive.")
+    if not np.isfinite(target_mcse) or target_mcse <= 0:
+        raise ValueError("target_mcse must be finite and positive.")
 
-    return int(np.ceil((float(sd) / float(target_mcse)) ** 2))
+    return int(np.ceil((sd / target_mcse) ** 2))
 
 
-# Called by run_monte_carlo.summarise_cell once per cell and estimator.
-# Input: one row per replication (columns bias, abs_bias, mse, rmse, pehe, ...).
-# Output: ONE dictionary, which becomes one row of all_metrics_long.csv.
 def aggregate_replicate_metrics(replicate_metrics_df):
-    """
-    Aggregate replicate-level metrics for one simulation design cell.
+    """Aggregate legacy per-replication CATE metrics for one design cell."""
+    if replicate_metrics_df is None or replicate_metrics_df.empty:
+        raise ValueError("replicate_metrics_df must not be empty.")
 
-    The input DataFrame should contain one row per Monte Carlo
-    replicate, for a fixed combination of design settings.
+    required = {"bias", "mse", "rmse", "pehe"}
+    missing = required - set(replicate_metrics_df.columns)
+    if missing:
+        raise ValueError(f"Missing required metric columns: {sorted(missing)}")
 
-    Required columns
-    ----------------
-    bias, mse, rmse, pehe
-
-    Optional columns
-    ----------------
-    coverage, ci_width
-
-    Returns
-    -------
-    dict
-        mean_bias, mean_mse, rmse, mean_pehe, n_replicates
-
-        If CI metrics are available:
-            mean_coverage, mean_ci_width
-    """
-
-    # Step 1: input checks (not None, not empty, required columns present).
-    if replicate_metrics_df is None:
-        raise ValueError(
-            "replicate_metrics_df cannot be None."
-        )
-
-    if replicate_metrics_df.empty:
-        raise ValueError(
-            "replicate_metrics_df must not be empty."
-        )
-
-    required_columns = {
-        "bias",
-        "mse",
-        "rmse",
-        "pehe",
-    }
-
-    missing_columns = (
-        required_columns
-        - set(replicate_metrics_df.columns)
-    )
-
-    if missing_columns:
-        raise ValueError(
-            "Missing required metric columns: "
-            f"{sorted(missing_columns)}"
-        )
-
-    # Small helper: a column as a float array, stopping on NaN / infinite values.
-    def column_values(name):
-        values = replicate_metrics_df[
-            name
-        ].to_numpy(dtype=float)
-
+    def get_values(column):
+        values = replicate_metrics_df[column].to_numpy(dtype=float)
         if not np.all(np.isfinite(values)):
-            raise ValueError(
-                f"Metric '{name}' contains non-finite values."
-            )
-
+            raise ValueError(f"Metric '{column}' contains non-finite values.")
         return values
 
-    # Step 2: read the replicate-level columns.
-    bias_values = column_values("bias")
-    mse_values = column_values("mse")
-    rmse_values = column_values("rmse")
-    pehe_values = column_values("pehe")
+    bias_values = get_values("bias")
+    mse_values = get_values("mse")
+    rmse_values = get_values("rmse")
+    pehe_values = get_values("pehe")
 
-    # abs_bias is |bias|; computed here if an older file does not have it.
-    if "abs_bias" in replicate_metrics_df.columns:
-        abs_bias_values = column_values("abs_bias")
-    else:
-        abs_bias_values = np.abs(bias_values)
+    if np.any(mse_values < 0) or np.any(rmse_values < 0) or np.any(pehe_values < 0):
+        raise ValueError("MSE, RMSE and PEHE cannot be negative.")
 
-    # Step 3: squared quantities cannot be negative.
-    if np.any(mse_values < 0):
-        raise ValueError(
-            "MSE cannot contain negative values."
-        )
+    abs_bias_values = (
+        get_values("abs_bias")
+        if "abs_bias" in replicate_metrics_df.columns
+        else np.abs(bias_values)
+    )
 
-    if np.any(rmse_values < 0):
-        raise ValueError(
-            "RMSE cannot contain negative values."
-        )
-
-    if np.any(pehe_values < 0):
-        raise ValueError(
-            "PEHE cannot contain negative values."
-        )
-
-    # Step 4: the cell-level numbers.
-    #   mean_bias     average of the replicate biases
-    #   abs_mean_bias |mean_bias|        (signed errors can cancel across replications)
-    #   mean_abs_bias average of the replicate |bias| (no cancelling)
-    #   mean_mse      average of the replicate MSEs
-    #   rmse          sqrt(mean_mse): overall RMSE of the cell
-    #   mean_pehe     average of the replicate PEHEs
-    #   n_replicates  how many replications were averaged
     mean_mse = float(np.mean(mse_values))
-
     result = {
-        "mean_bias": float(
-            np.mean(bias_values)
-        ),
-
-        # Absolute bias. mean_abs_bias = mean over replications of
-        # |bias of the replication|. abs_mean_bias = |mean_bias| (positive and
-        # negative errors can cancel across replications here).
+        "mean_bias": float(np.mean(bias_values)),
         "abs_mean_bias": float(abs(np.mean(bias_values))),
         "mean_abs_bias": float(np.mean(abs_bias_values)),
         "mean_mse": mean_mse,
-
-        # Overall RMSE based on mean replicate-level MSE.
         "rmse": float(np.sqrt(mean_mse)),
-
-        "mean_pehe": float(
-            np.mean(pehe_values)
-        ),
-        "n_replicates": int(
-            len(replicate_metrics_df)
-        ),
+        "mean_pehe": float(np.mean(pehe_values)),
+        "n_replicates": int(len(replicate_metrics_df)),
     }
 
-    # ---- Relative RMSE: RMSE divided by the spread of the true CATE ----
-    # Outcome settings have very different effect scales, so raw RMSE cannot
-    # be compared across settings. A value of 1 means no better than giving
-    # everyone the same (average) effect.
     if "sd_cate_true" in replicate_metrics_df.columns:
-        sd_true = float(
-            np.mean(column_values("sd_cate_true"))
-        )
-        result["mean_sd_cate_true"] = sd_true
+        sd_true_values = get_values("sd_cate_true")
+        mean_sd_true = float(np.mean(sd_true_values))
+        result["mean_sd_cate_true"] = mean_sd_true
         result["relative_rmse"] = (
-            float(result["rmse"] / sd_true) if sd_true > 0 else np.nan
+            result["rmse"] / mean_sd_true if mean_sd_true > 0 else np.nan
         )
 
-    # Step 5 (above): relative RMSE puts settings on a common scale.
-    # Step 6 (below): Monte Carlo uncertainty: SD, MCSE and 95% Monte Carlo interval
-    # for each measure.
-    # Bias, MSE and PEHE: the replicate-level values are treated as the
-    # "estimates", so MCSE = SD / sqrt(R).
     for label, values in (
         ("bias", bias_values),
         ("abs_bias", abs_bias_values),
@@ -643,71 +329,418 @@ def aggregate_replicate_metrics(replicate_metrics_df):
         result[f"mc_lower_{label}"] = summary["lower"]
         result[f"mc_upper_{label}"] = summary["upper"]
 
-    # RMSE = sqrt(mean MSE). By the delta method its Monte Carlo standard
-    # error is MCSE(MSE) / (2 * RMSE). The SD is that of the replicate-level
-    # RMSE values.
     rmse_value = result["rmse"]
     mcse_mse = result["mcse_mse"]
 
     if np.isfinite(mcse_mse) and rmse_value > 0:
         mcse_rmse = mcse_mse / (2.0 * rmse_value)
-        lower_rmse = rmse_value - Z_95 * mcse_rmse
-        upper_rmse = rmse_value + Z_95 * mcse_rmse
+        result["mcse_rmse"] = mcse_rmse
+        result["mc_lower_rmse"] = rmse_value - Z_95 * mcse_rmse
+        result["mc_upper_rmse"] = rmse_value + Z_95 * mcse_rmse
     else:
-        mcse_rmse = lower_rmse = upper_rmse = np.nan
+        result["mcse_rmse"] = np.nan
+        result["mc_lower_rmse"] = np.nan
+        result["mc_upper_rmse"] = np.nan
 
     result["sd_rmse"] = monte_carlo_summary(rmse_values)["sd"]
-    result["mcse_rmse"] = mcse_rmse
-    result["mc_lower_rmse"] = lower_rmse
-    result["mc_upper_rmse"] = upper_rmse
 
-    # Step 7: coverage and CI width, only for estimators that have intervals.
-    # Estimators without a CI method have no coverage values (all NaN),
-    # so treat an all-empty column as absent for that estimator.
     has_coverage = (
         "coverage" in replicate_metrics_df.columns
         and replicate_metrics_df["coverage"].notna().any()
     )
-
     has_width = (
         "ci_width" in replicate_metrics_df.columns
         and replicate_metrics_df["ci_width"].notna().any()
     )
 
     if has_coverage != has_width:
-        raise ValueError(
-            "Provide both 'coverage' and 'ci_width' columns, "
-            "or neither."
-        )
+        raise ValueError("Provide both coverage and ci_width, or neither.")
 
     if has_coverage:
-        coverage_values = column_values(
-            "coverage"
-        )
+        coverage_values = get_values("coverage")
+        width_values = get_values("ci_width")
 
-        width_values = column_values(
-            "ci_width"
-        )
-
-        if np.any(
-            (coverage_values < 0)
-            | (coverage_values > 1)
-        ):
-            raise ValueError(
-                "Coverage values must lie between 0 and 1."
-            )
-
+        if np.any((coverage_values < 0) | (coverage_values > 1)):
+            raise ValueError("Coverage values must lie between 0 and 1.")
         if np.any(width_values < 0):
-            raise ValueError(
-                "CI width cannot contain negative values."
-            )
+            raise ValueError("CI width cannot be negative.")
 
-        result["mean_coverage"] = float(
-            np.mean(coverage_values)
+        result["mean_coverage"] = float(np.mean(coverage_values))
+        result["mean_ci_width"] = float(np.mean(width_values))
+
+    return result
+
+
+# ============================================================
+# 5. TRAIN / TEST CATE METRICS FOR ONE REPLICATION
+# ============================================================
+
+def r2_cate(cate_true, cate_hat):
+    """CATE R-squared; returns NaN if the true CATE has no variation."""
+    true, hat = _validate_cate_inputs(cate_true, cate_hat)
+    sst = float(np.sum((true - np.mean(true)) ** 2))
+    if sst == 0:
+        return float("nan")
+    return float(1.0 - np.sum((hat - true) ** 2) / sst)
+
+
+def sign_accuracy(cate_true, cate_hat, require_sign_change=True):
+    """
+    Proportion of estimated CATE signs matching true CATE signs.
+
+    If require_sign_change=True, return NaN if all true CATEs are strictly
+    positive or all are strictly negative, because the metric then has little
+    discriminatory value for sign recovery.
+    """
+    true, hat = _validate_cate_inputs(cate_true, cate_hat)
+
+    if require_sign_change and (
+        np.all(true > 0) or np.all(true < 0)
+    ):
+        return float("nan")
+
+    return float(np.mean(np.sign(hat) == np.sign(true)))
+
+
+def spearman_cate(cate_true, cate_hat):
+    """Spearman rank correlation between true and estimated individual CATE."""
+    true, hat = _validate_cate_inputs(cate_true, cate_hat)
+
+    if np.ptp(true) == 0 or np.ptp(hat) == 0:
+        return float("nan")
+
+    value = spearmanr(true, hat).statistic
+    return float(value) if np.isfinite(value) else float("nan")
+
+
+def cate_part_metrics(cate_true, cate_hat, part):
+    """Calculate CATE metrics for one data part: 'train' or 'test'."""
+    if part not in {"train", "test"}:
+        raise ValueError("part must be either 'train' or 'test'.")
+
+    true, hat = _validate_cate_inputs(cate_true, cate_hat)
+    error = hat - true
+    mse_value = float(np.mean(error ** 2))
+    bias_value = float(np.mean(error))
+
+    return {
+        f"{part}_bias": bias_value,
+        f"{part}_abs_bias": abs(bias_value),
+        f"{part}_mse": mse_value,
+        f"{part}_rmse": float(np.sqrt(mse_value)),
+        f"{part}_pehe": float(np.sqrt(mse_value)),
+        f"{part}_r2": r2_cate(true, hat),
+        f"{part}_sign_acc": sign_accuracy(true, hat),
+        f"{part}_spearman": spearman_cate(true, hat),
+        f"{part}_mean_cate_hat": float(np.mean(hat)),
+        f"{part}_mean_cate_true": float(np.mean(true)),
+        f"{part}_sd_cate_hat": float(np.std(hat)),
+        f"{part}_sd_cate_true": float(np.std(true)),
+    }
+
+
+# ============================================================
+# 6. TRAIN / TEST PROPENSITY-SCORE METRICS
+# ============================================================
+
+def _auc(score, D):
+    """AUC for treatment prediction; NaN if D contains only one class."""
+    score = np.asarray(score, dtype=float).ravel()
+    D = _validate_binary_treatment(D, expected_length=score.size)
+
+    if not np.all(np.isfinite(score)):
+        raise ValueError("AUC scores contain non-finite values.")
+
+    if np.unique(D).size < 2:
+        return float("nan")
+
+    return float(roc_auc_score(D, score))
+
+
+def ps_part_metrics(e_true, e_hat, D, part):
+    """
+    Calculate propensity-score metrics for one part.
+
+    AUC uses the estimated (or true/oracle) propensity score as a score for
+    distinguishing treated from untreated observations. AUC is not a measure
+    of probability calibration; RMSE and bias against e_true assess closeness
+    to the known true propensity scores in the simulation.
+    """
+    if part not in {"train", "test"}:
+        raise ValueError("part must be either 'train' or 'test'.")
+
+    true, hat, D = _validate_propensity_scores(e_true, e_hat, D)
+    error = hat - true
+
+    correlation = (
+        float(np.corrcoef(true, hat)[0, 1])
+        if np.ptp(true) > 0 and np.ptp(hat) > 0
+        else float("nan")
+    )
+    mse_value = float(np.mean(error ** 2))
+
+    return {
+        f"ps_{part}_mse_true": mse_value,
+        f"ps_{part}_rmse_true": float(np.sqrt(mse_value)),
+        f"ps_{part}_bias": float(np.mean(error)),
+        f"ps_{part}_correlation": correlation,
+        f"ps_{part}_auc": _auc(hat, D),
+        f"ps_{part}_auc_oracle": _auc(true, D),
+    }
+
+
+# ============================================================
+# 7. COMBINED TRAIN / TEST METRICS FOR ONE REPLICATION
+# ============================================================
+
+def compute_train_test_metrics(
+    cate_true_train,
+    cate_hat_train,
+    cate_true_test,
+    cate_hat_test,
+    e_true_train=None,
+    e_hat_train=None,
+    D_train=None,
+    e_true_test=None,
+    e_hat_test=None,
+    D_test=None,
+):
+    """
+    Calculate CATE train/test metrics and, optionally, PS train/test metrics.
+
+    Supply all six PS arguments to calculate PS metrics:
+        e_true_train, e_hat_train, D_train,
+        e_true_test, e_hat_test, D_test
+
+    If none are supplied, only CATE metrics are returned. Supplying only some
+    of the PS arguments raises an error to prevent incomplete PS reporting.
+    """
+    train = cate_part_metrics(cate_true_train, cate_hat_train, "train")
+    test = cate_part_metrics(cate_true_test, cate_hat_test, "test")
+
+    result = {
+        **train,
+        **test,
+        "rmse_gap_test_minus_train": (
+            test["test_rmse"] - train["train_rmse"]
+        ),
+    }
+
+    ps_inputs = (
+        e_true_train,
+        e_hat_train,
+        D_train,
+        e_true_test,
+        e_hat_test,
+        D_test,
+    )
+
+    if all(value is not None for value in ps_inputs):
+        result.update(
+            ps_part_metrics(
+                e_true_train, e_hat_train, D_train, "train"
+            )
+        )
+        result.update(
+            ps_part_metrics(
+                e_true_test, e_hat_test, D_test, "test"
+            )
+        )
+    elif any(value is not None for value in ps_inputs):
+        raise ValueError(
+            "Provide all six propensity-score inputs "
+            "(true PS, estimated PS and D for train and test), or none."
         )
 
-        result["mean_ci_width"] = float(
-            np.mean(width_values)
+    return result
+
+
+# ============================================================
+# 8. TRAIN / TEST MONTE CARLO AGGREGATION
+# ============================================================
+
+_CATE_MEASURES = ("bias", "abs_bias", "mse", "r2", "sign_acc", "spearman", "pehe")
+_CATE_SPREAD_COLUMNS = (
+    "mean_cate_hat",
+    "mean_cate_true",
+    "sd_cate_hat",
+    "sd_cate_true",
+)
+_PS_MEASURES = ("mse_true", "rmse_true", "bias", "correlation", "auc", "auc_oracle")
+_REQUIRED_PART_MEASURES = ("bias", "abs_bias", "mse", "rmse")
+
+
+def _nan_aware_summary(values):
+    """Summarise finite values only; report how many values were used."""
+    values = np.asarray(values, dtype=float).ravel()
+    valid = values[np.isfinite(values)]
+
+    if valid.size == 0:
+        return {
+            "mean": np.nan,
+            "sd": np.nan,
+            "mcse": np.nan,
+            "lower": np.nan,
+            "upper": np.nan,
+            "n_valid": 0,
+        }
+
+    summary = monte_carlo_summary(valid)
+    summary["n_valid"] = int(valid.size)
+    return summary
+
+
+def _add_summary(result, prefix, label, values, with_n_valid=False):
+    """Add mean, SD, MCSE and 95% Monte Carlo interval to result."""
+    summary = _nan_aware_summary(values)
+
+    result[f"mean_{prefix}{label}"] = summary["mean"]
+    result[f"sd_{prefix}{label}"] = summary["sd"]
+    result[f"mcse_{prefix}{label}"] = summary["mcse"]
+    result[f"mc_lower_{prefix}{label}"] = summary["lower"]
+    result[f"mc_upper_{prefix}{label}"] = summary["upper"]
+
+    if with_n_valid:
+        result[f"n_valid_{prefix}{label}"] = summary["n_valid"]
+
+
+def aggregate_train_test_metrics(replicate_metrics_df, legacy_names=True):
+    """
+    Aggregate train/test metrics for ONE design cell and ONE estimator.
+
+    Required columns:
+        test_bias, test_abs_bias, test_mse, test_rmse
+
+    Optional columns:
+        corresponding train metrics, other CATE metrics, and PS metrics.
+
+    Returns one dictionary suitable for conversion to one summary DataFrame row.
+    NaN values are allowed for R2, sign accuracy, Spearman and AUC. Their
+    summaries use finite replications and include n_valid_* columns.
+    """
+    if replicate_metrics_df is None or replicate_metrics_df.empty:
+        raise ValueError("replicate_metrics_df must not be empty.")
+
+    df = replicate_metrics_df.copy()
+
+    required = {f"test_{m}" for m in _REQUIRED_PART_MEASURES}
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"Missing required metric columns: {missing}")
+
+    parts = [
+        part for part in ("test", "train")
+        if f"{part}_mse" in df.columns
+    ]
+
+    result = {"n_replicates": int(len(df))}
+
+    # Keep legacy output names based on test metrics so older downstream
+    # scripts can continue to read mean_bias, rmse, mean_pehe, etc.
+    if legacy_names:
+        legacy_view = pd.DataFrame({
+            "bias": df["test_bias"],
+            "abs_bias": df["test_abs_bias"],
+            "mse": df["test_mse"],
+            "rmse": df["test_rmse"],
+            "pehe": df["test_rmse"],
+        })
+
+        if "test_sd_cate_true" in df.columns:
+            legacy_view["sd_cate_true"] = df["test_sd_cate_true"]
+
+        for column in ("coverage", "ci_width"):
+            if column in df.columns:
+                legacy_view[column] = df[column]
+
+        result.update(aggregate_replicate_metrics(legacy_view))
+
+    # CATE summaries for test and, when available, train.
+    for part in parts:
+        for measure in _REQUIRED_PART_MEASURES:
+            values = df[f"{part}_{measure}"].to_numpy(dtype=float)
+            if not np.all(np.isfinite(values)):
+                raise ValueError(
+                    f"{part}_{measure} contains non-finite values."
+                )
+
+        if np.any(df[f"{part}_mse"].to_numpy(dtype=float) < 0):
+            raise ValueError(f"{part}_mse cannot contain negative values.")
+
+        for measure in _CATE_MEASURES:
+            column = f"{part}_{measure}"
+            if column in df.columns:
+                _add_summary(
+                    result,
+                    f"{part}_",
+                    measure,
+                    df[column].to_numpy(dtype=float),
+                    with_n_valid=measure in ("r2", "sign_acc", "spearman"),
+                )
+
+        # Cell-level RMSE is sqrt(mean replicate MSE), not mean replicate RMSE.
+        mean_mse = result[f"mean_{part}_mse"]
+        rmse_value = float(np.sqrt(mean_mse))
+        result[f"{part}_rmse"] = rmse_value
+
+        mcse_mse = result[f"mcse_{part}_mse"]
+        if np.isfinite(mcse_mse) and rmse_value > 0:
+            mcse_rmse = mcse_mse / (2.0 * rmse_value)
+            result[f"mcse_{part}_rmse"] = mcse_rmse
+            result[f"mc_lower_{part}_rmse"] = (
+                rmse_value - Z_95 * mcse_rmse
+            )
+            result[f"mc_upper_{part}_rmse"] = (
+                rmse_value + Z_95 * mcse_rmse
+            )
+        else:
+            result[f"mcse_{part}_rmse"] = np.nan
+            result[f"mc_lower_{part}_rmse"] = np.nan
+            result[f"mc_upper_{part}_rmse"] = np.nan
+
+        result[f"sd_{part}_rmse"] = monte_carlo_summary(
+            df[f"{part}_rmse"].to_numpy(dtype=float)
+        )["sd"]
+
+        # Means of descriptive CATE summaries.
+        for name in _CATE_SPREAD_COLUMNS:
+            column = f"{part}_{name}"
+            if column in df.columns:
+                values = df[column].to_numpy(dtype=float)
+                finite = values[np.isfinite(values)]
+                result[f"mean_{part}_{name}"] = (
+                    float(np.mean(finite)) if finite.size else np.nan
+                )
+
+    # PS summaries. These columns exist only if compute_train_test_metrics()
+    # was called with all six PS inputs in the simulation runner.
+    for part in ("train", "test"):
+        for measure in _PS_MEASURES:
+            column = f"ps_{part}_{measure}"
+            if column in df.columns:
+                _add_summary(
+                    result,
+                    f"ps_{part}_",
+                    measure,
+                    df[column].to_numpy(dtype=float),
+                    with_n_valid=measure in ("auc", "auc_oracle"),
+                )
+
+    # Train/test gaps.
+    if "train" in parts and "test" in parts:
+        result["rmse_gap_test_minus_train"] = (
+            result["test_rmse"] - result["train_rmse"]
+        )
+        result["mse_gap_test_minus_train"] = (
+            result["mean_test_mse"] - result["mean_train_mse"]
+        )
+
+    # Relative test RMSE, useful when comparing settings with different CATE
+    # scales. It is undefined when the true test CATE has zero spread.
+    if "mean_test_sd_cate_true" in result:
+        sd_true = result["mean_test_sd_cate_true"]
+        result["relative_test_rmse"] = (
+            result["test_rmse"] / sd_true if sd_true > 0 else np.nan
         )
 
     return result

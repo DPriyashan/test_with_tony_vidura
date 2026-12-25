@@ -115,11 +115,16 @@ class CausalForestEstimator(CATEEstimator):
             random_state=self.random_state,
         )
 
+        # EconML's causal forest builds trees in blocks of 4 (subforest_size),
+        # so its tree count must be a multiple of 4: 10 -> 12, 50 -> 52.
+        # The outcome nuisance forest above keeps the tuned number exactly.
+        n_trees_final = int(4 * np.ceil(int(self.n_estimators) / 4))
+
         return CausalForestDML(
             model_y=outcome_model,
             model_t=propensity_model,
             discrete_treatment=True,
-            n_estimators=self.n_estimators,
+            n_estimators=n_trees_final,
             min_samples_leaf=self.min_samples_leaf,
             max_features=self.max_features,
             cv=self.cv,

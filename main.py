@@ -1,53 +1,35 @@
 """
 main.py
 =======
-Run the CATE propensity-score misspecification study one scenario
-at a time and save each scenario's outputs in a separate folder.
+Run the CATE propensity-score misspecification study one PS scenario at a
+time. Each scenario is saved in its own folder.
 
-Estimators (six): AIPW, X-, R-, DR-Learner, Causal Forest, Double ML.
-
-Random seed (supervisors' Option A)
+Important reproducibility condition
 -----------------------------------
-The seed is set ONCE, outside every loop, and is never changed:
+The same BASE_SEED produces paired datasets across scenario runs only when
+run_monte_carlo.py generates data independently of the selected PS scenario
+and uses the same ordered design:
+    STRUCTURES -> SETTINGS -> SAMPLE_SIZES -> replications.
 
-    BASE_SEED = 42   ->   rng = np.random.default_rng(42)   (made once inside
-                          run_monte_carlo, before its loops)
+The runner should create one NumPy Generator per run and reuse it throughout
+data generation. Do not create/reseed a generator inside a scenario,
+replication, or estimator loop.
 
-* One random generator is created and reused for ALL replications, so each
-  replication gets NEW data and the whole run can be repeated exactly.
-* The population (covariance matrix, true PS coefficients, outcome
-  coefficients) is fixed; only the data drawn from it change.
-* Within one replication, all six estimators are fitted to the SAME dataset.
-* main.py passes the SAME BASE_SEED to every scenario run. Because the data
-  are generated before the scenarios are looked at, running the scenarios
-  one at a time gives every scenario the SAME datasets, exactly as if they
-  had been run together. For this to hold, keep STRUCTURES, SETTINGS,
-  SAMPLE_SIZES and N_REPLICATIONS identical in every run.
-
-Expected scenario folders:
-results/main_experiments/
-    S01_correct/
-    S02_omit_X4/
-    S03_omit_X7/
-    S04_1_omit_X1_X2/
-    S04_2_omit_X3_X6/
-    S04_3_omit_all_interactions/
-    S05_add_X8/ ... up to S09_3_SVM_add_squares/ (18 scenarios in all)
-    combined/          (all scenarios together, for cross-scenario figures)
-    (the tuning pilot saves to results/pilot_tuning/, not in this folder)
-
-Each scenario has its own config, metrics, figures, and logs.
+This file does not change the data-generation or estimator implementation.
 """
 
 from __future__ import annotations
 
-import importlib
+import ast
 import json
 import logging
+import subprocess
 import sys
 import time
+import shutil
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -56,54 +38,45 @@ import pandas as pd
 # 1. PROJECT PATHS
 # ============================================================
 
-# Step 1a: the folder that contains this file is the project root.
 PROJECT_ROOT = Path(__file__).resolve().parent
-
-# Step 1b: folders of the simulation code and the PS scenario definitions.
 SIMULATION_DIR = PROJECT_ROOT / "simulation"
-
 MISSPECIFICATION_DIR = PROJECT_ROOT / "misspecification"
 
-# Step 1c: every scenario saves its results below this folder.
-OUTPUT_ROOT = PROJECT_ROOT / "results" / "main_experiments"
+OUTPUT_ROOT = PROJECT_ROOT / "results" / "main_experiments_train_test"
 
 
 # ============================================================
 # 2. EXPERIMENT CONFIGURATION
 # ============================================================
 
-# Step 2a: run size.
-# "all"   = full experiment for the selected scenario(s).
-# "pilot" = small TEST run (PILOT_CONFIG below). Not the same as the tuning
-#           pilot (PILOT_MODE / PILOT_ONLY further down).
-RUN_MODE = "all"
+# Final simulation design. These values must match simulation/tune_all.py.
 
-
-# Step 2b: choose the propensity-score scenarios to run.
-# Select scenarios by uncommenting the required line.
-# Recommended: run only ONE scenario at a time on a limited computer.
-# (Every scenario run uses the same seed, so all scenarios see the SAME data.)
-
+# Select one or more scenarios. For a resource-limited computer, run one
+# scenario at a time. Run S01 first as the reference scenario.
 SCENARIO_SELECTION = [
-    "S01",    # Correct propensity-score model
-    "S02",    # Omit confounder X4
-    "S03",    # Omit treatment-only variable X7
-    "S04_1",  # Omit confounder x confounder interaction (X1_X2)
-    "S04_2",  # Omit confounder x treatment-only interaction (X3_X6)
-    "S04_3",  # Omit all interactions
-    "S05",    # Add irrelevant outcome-only variable X8
-    "S06_1",  # Add incorrect interaction X3_X4
-    "S06_2",  # Add incorrect interaction X6_X7
-    "S07",    # Add quadratic terms X1^2, X2^2 (functional form)
-    "S08_1",  # Random-forest propensity model
-    "S08_2",  # SVM propensity model
-    "S09_1_RF", "S09_1_SVM",  # Omit X4 + RF / SVM
-    "S09_2_RF", "S09_2_SVM",  # Omit X1_X2 + RF / SVM
-    "S09_3_RF", "S09_3_SVM",  # Quadratic terms + RF / SVM
+    "S01",
+    "S02",
+    "S03",
+    "S04_1",
+    "S04_2",
+    "S04_3",
+    "S05",
+    "S06_1",
+    "S06_2",
+    "S07",
+    "S08_1",
+    "S08_2",
+    "S09_1_RF",
+    "S09_1_SVM",
+    "S09_2_RF",
+    "S09_2_SVM",
+    "S09_3_RF",
+    "S09_3_SVM",
+    "S10",
+    "S10_RF",
+    "S10_SVM",
 ]
 
-# Step 2c: output folder name for each scenario ID (IDs come from
-# misspecification/build_ps_scenarios.py).
 SCENARIO_FOLDERS = {
     "S01": "S01_correct",
     "S02": "S02_omit_X4",
@@ -114,66 +87,48 @@ SCENARIO_FOLDERS = {
     "S05": "S05_add_X8",
     "S06_1": "S06_1_add_X3_X4",
     "S06_2": "S06_2_add_X6_X7",
-    "S07": "S07_add_squares",
+    "S07": "S07_add_X5_squared",
     "S08_1": "S08_1_forest_PS",
     "S08_2": "S08_2_svm_PS",
     "S09_1_RF": "S09_1_RF_omit_X4",
     "S09_1_SVM": "S09_1_SVM_omit_X4",
     "S09_2_RF": "S09_2_RF_omit_X1_X2",
     "S09_2_SVM": "S09_2_SVM_omit_X1_X2",
-    "S09_3_RF": "S09_3_RF_add_squares",
-    "S09_3_SVM": "S09_3_SVM_add_squares",
+    "S09_3_RF": "S09_3_RF_add_X5_squared",
+    "S09_3_SVM": "S09_3_SVM_add_X5_squared",
+    "S10": "S10_omit_X4_add_X8",
+    "S10_RF": "S10_RF_omit_X4_add_X8",
+    "S10_SVM": "S10_SVM_omit_X4_add_X8",
 }
 
-
-# Step 2d: full experiment settings.
-# IMPORTANT: keep these the same in every scenario run, so that the data
-# stream (and therefore the datasets) is identical for every scenario.
-# Both covariate structures. Keep this list AND its order identical on every
-# computer: the datasets are drawn one structure after the other from the one
-# seed stream, so a different order or a missing structure changes the data.
+# Keep the order identical in every scenario run and on every computer.
 STRUCTURES = ["independent", "correlated"]
-# Outcome settings (CATE designs, see Data Generation/generate_cate.py):
-#   S1 complex linear | S2 tau = 8*x2 | S3 tau = 1 + 2*x2*x5 |
-#   S4 tau = x1 + log(1 + exp(x2)).  Each setting multiplies the run time.
-# Keep this list AND its order identical on every computer.
-SETTINGS = ["S2"]          # the thesis uses outcome setting S2 only
+SETTINGS = ["S2"]
 SAMPLE_SIZES = [500, 2500, 5000]
 
-
-N_REPLICATIONS = 20     # test value; use 1000 for the final study
-
-# Step 2e: used only when RUN_MODE = "pilot".
-PILOT_CONFIG = {
-    "structures": ["independent", "correlated"],
-    "settings": ["S2"],
-    "sample_sizes": [500],
-    "replications": 5,
-}
-
-# Step 2f: THE seed. Set once here, outside every loop, and never changed.
-# run_monte_carlo turns it into ONE generator, np.random.default_rng(BASE_SEED),
-# that creates all datasets and all estimator seeds.
+# Main simulation replication count. Set the SAME number in
+# simulation/tune_all.py. main.py checks the tuning script and the saved
+# tuning files against this value, and stops if they differ.
+# (If tuning results are missing, main.py runs tune_all itself; see
+# AUTO_RUN_TUNING below.)
+N_REPLICATIONS = 100
+TUNING_DIR = PROJECT_ROOT / "results" / f"tuning_reps{N_REPLICATIONS}"
 BASE_SEED = 42
+NOISE_SD = 1.0
 
-# Step 2g: reduce concurrent resource usage.
-N_JOBS = 1
+# The runner runs as many replications at a time as there are workers
+# (CHECKPOINT_EVERY = None in run_monte_carlo.py = automatic batch size).
+# N_JOBS=-1 uses all logical cores. N_JOBS here controls the main run only;
+# tune_all.py has its own N_JOBS.
+N_JOBS = -1
 
-# Step 2g-2: pilot tuning (chooses the forest settings once; see
-# simulation/pilot_tuning.py). It runs BEFORE the scenarios start.
-#   "if_missing" = run the pilot only if results/pilot_tuning/tuned_settings.json
-#                  is missing or does not cover every structure / setting / n
-#                  below (recommended)
-#   "always"     = run the pilot every time main.py starts
-#   "never"      = do not run it (the settings file must already exist; use this
-#                  on computers that received a copy of results/pilot_tuning)
-PILOT_MODE = "if_missing"
+# If the tuning results for this N_REPLICATIONS are missing or unfinished, run
+# `python -m simulation.tune_all` first (it resumes where it stopped). It needs
+# the same N_REPLICATIONS inside simulation/tune_all.py (checked below).
+# Tuning is the slow part (many hours for 1000 replications). Set False to stop
+# with an error instead of tuning automatically.
+AUTO_RUN_TUNING = True
 
-# Step 2g-3: True = run ONLY the pilot, save its outputs, then stop (the
-# scenarios are not run). Use it for the first run; then set it back to False.
-PILOT_ONLY = False
-
-# Step 2h: the six estimators compared in the study.
 ESTIMATORS = [
     "AIPW",
     "X-Learner",
@@ -183,53 +138,55 @@ ESTIMATORS = [
     "Double ML",
 ]
 
-# Step 2i: confidence-interval coverage is not included in this run. It will be
-# run separately later (see CI_NATIVE and CI_BOOTSTRAP_SAMPLES in
-# simulation/run_monte_carlo.py, both off by default).
-METRICS = ["bias", "mse", "rmse", "pehe"]
+# Descriptive list saved in the config. The runner determines the actual
+# columns it calculates. Do not use this list to silently filter runner output.
+METRICS = [
+    "CATE_RMSE",
+    "CATE_MSE",
+    "CATE_Bias",
+    "CATE_Absolute_Bias",
+    "CATE_PEHE",
+    "CATE_Sign_Accuracy",
+    "CATE_Spearman",
+    "PS_RMSE",
+    "PS_MSE",
+    "PS_Bias",
+    "PS_Correlation",
+    "PS_AUC",
+]
+
+
+class IncompleteTuning(FileNotFoundError):
+    """Tuning outputs are missing or unfinished (tune_all can create them)."""
 
 
 # ============================================================
-# 3. CREATE SCENARIO-SPECIFIC OUTPUT FOLDERS
+# 3. OUTPUT DIRECTORIES
 # ============================================================
 
-def create_scenario_directories(
-    scenario_name: str,
-) -> dict[str, Path]:
-    """Create separate output directories for one scenario."""
-
-    # Step 3a: the scenario's own root folder.
+def create_scenario_directories(scenario_name: str) -> dict[str, Path]:
+    """Create the scenario's configuration, metrics, figures and log folders."""
     scenario_root = OUTPUT_ROOT / scenario_name
 
-    # Step 3b: sub-folders for its config, metrics, figures and logs.
     folders = {
         "root": scenario_root,
         "config": scenario_root / "config",
         "metrics": scenario_root / "metrics",
         "figures": scenario_root / "figures",
         "logs": scenario_root / "logs",
+        "raw": scenario_root / "raw",
     }
 
-    # Step 3c: create them (no error if they already exist).
     for path in folders.values():
         path.mkdir(parents=True, exist_ok=True)
 
     return folders
 
 
-# ============================================================
-# 4. LOGGING
-# ============================================================
-
 def configure_logging(log_dir: Path) -> Path:
-    """Write logs to both the terminal and a scenario-specific file."""
+    """Log to the terminal and to a time-stamped file."""
+    log_file = log_dir / f"experiment_{datetime.now():%Y%m%d_%H%M%S}.log"
 
-    # Step 4a: one time-stamped log file per run.
-    log_file = log_dir / (
-        f"experiment_{datetime.now():%Y%m%d_%H%M%S}.log"
-    )
-
-    # Step 4b: send every message to the terminal and to the log file.
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(message)s",
@@ -239,120 +196,323 @@ def configure_logging(log_dir: Path) -> Path:
         ],
         force=True,
     )
-
     return log_file
 
 
 # ============================================================
-# 5. BUILD AND VALIDATE CONFIGURATION
+# 4. CONFIGURATION AND VALIDATION
 # ============================================================
 
-def build_config() -> dict:
-    """Build the experiment configuration."""
 
-    # Step 5a: choose the pilot or the full settings.
-    if RUN_MODE == "pilot":
-        selected = {
-            "structures": list(PILOT_CONFIG["structures"]),
-            "settings": list(PILOT_CONFIG["settings"]),
-            "sample_sizes": list(PILOT_CONFIG["sample_sizes"]),
-            "replications": PILOT_CONFIG["replications"],
-        }
+def _read_literal_replication_count(py_file: Path) -> int | None:
+    """
+    Read N_REPLICATIONS from a tuning script without importing or executing it.
+    Only simple literal integer assignments are considered.
+    """
+    try:
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+    except (OSError, SyntaxError) as exc:
+        raise ValueError(f"Cannot inspect tuning script {py_file}: {exc}") from exc
 
-    elif RUN_MODE == "all":
-        selected = {
-            "structures": list(STRUCTURES),
-            "settings": list(SETTINGS),
-            "sample_sizes": list(SAMPLE_SIZES),
-            "replications": N_REPLICATIONS,
-        }
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            names = [
+                target.id for target in node.targets
+                if isinstance(target, ast.Name)
+            ]
+            if "N_REPLICATIONS" in names:
+                try:
+                    found.append(int(ast.literal_eval(node.value)))
+                except (ValueError, TypeError):
+                    raise ValueError(
+                        f"{py_file} defines N_REPLICATIONS using a non-literal "
+                        "value. Use a fixed integer so main.py can validate it."
+                    )
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            if node.target.id == "N_REPLICATIONS":
+                try:
+                    found.append(int(ast.literal_eval(node.value)))
+                except (ValueError, TypeError):
+                    raise ValueError(
+                        f"{py_file} defines N_REPLICATIONS using a non-literal "
+                        "value. Use a fixed integer so main.py can validate it."
+                    )
 
-    else:
-        raise ValueError("RUN_MODE must be 'pilot' or 'all'.")
-
-    # Step 5b: check the scenario selection.
-    if not SCENARIO_SELECTION:
+    if not found:
+        return None
+    if len(set(found)) != 1:
         raise ValueError(
-            "No scenarios selected. Uncomment at least one "
-            "scenario in SCENARIO_SELECTION."
+            f"{py_file} contains conflicting N_REPLICATIONS assignments: {found}"
         )
+    return found[0]
 
-    if len(set(SCENARIO_SELECTION)) != len(SCENARIO_SELECTION):
-        raise ValueError("Duplicate scenario identifiers detected.")
 
-    valid_scenarios = set(SCENARIO_FOLDERS)
-
-    invalid_scenarios = (
-        set(SCENARIO_SELECTION) - valid_scenarios
+def validate_tuning_script_replications(expected: int) -> list[Path]:
+    """
+    Inspect all tuning-related Python scripts without running them.
+    Every explicit N_REPLICATIONS value must match main.py.
+    """
+    tuning_scripts = sorted(
+        path for path in SIMULATION_DIR.rglob("*.py")
+        if any(token in path.stem.lower() for token in ("tune", "tuning"))
+        and "__pycache__" not in path.parts
     )
 
-    if invalid_scenarios:
+    tune_all = SIMULATION_DIR / "tune_all.py"
+    if not tune_all.is_file():
+        raise FileNotFoundError(
+            f"Required tuning script was not found: {tune_all}"
+        )
+    if tune_all not in tuning_scripts:
+        tuning_scripts.append(tune_all)
+
+    checked = []
+    mismatches = []
+    for script in sorted(set(tuning_scripts)):
+        count = _read_literal_replication_count(script)
+        if count is None:
+            continue
+        checked.append(script)
+        if count != expected:
+            mismatches.append(f"{script}: N_REPLICATIONS={count}")
+
+    if not checked:
         raise ValueError(
-            f"Invalid scenario identifiers: {sorted(invalid_scenarios)}"
+            "No N_REPLICATIONS setting was found in the tuning scripts."
+        )
+    if mismatches:
+        raise ValueError(
+            "Replication-count mismatch. main.py uses "
+            f"N_REPLICATIONS={expected}, but these tuning scripts differ:\n  "
+            + "\n  ".join(mismatches)
         )
 
-    # Step 5c: check the design settings.
-    if selected["replications"] < 1:
-        raise ValueError("Replications must be at least 1.")
+    logging.info(
+        "Tuning script replication check passed: %s",
+        {str(path): expected for path in checked},
+    )
+    return checked
 
-    if not set(selected["structures"]).issubset(
-        {"independent", "correlated"}
-    ):
-        raise ValueError("Invalid data structure selected.")
 
-    if not set(selected["settings"]).issubset({"S1", "S2", "S3", "S4"}):
-        raise ValueError("Settings must be chosen from S1, S2, S3, S4.")
+def validate_existing_tuning_outputs(config: dict[str, Any]) -> None:
+    """
+    Validate the existing tuning configuration and each selected/split CSV.
+    This function only reads files; it never launches a tuning script.
+    """
+    tuning_dir = Path(config["tuning_directory"])
+    if not tuning_dir.is_dir():
+        raise IncompleteTuning(
+            f"Tuning output directory does not exist: {tuning_dir}"
+        )
 
-    if any(
-        isinstance(n, bool) or not isinstance(n, int) or n < 1
-        for n in selected["sample_sizes"]
-    ):
-        raise ValueError("Sample sizes must be positive integers.")
+    config_path = tuning_dir / "tuning_config.json"
+    if not config_path.is_file():
+        raise IncompleteTuning(
+            f"Missing tuning configuration: {config_path}"
+        )
 
-    # Step 5d: the seed must be a plain integer, set once.
-    if isinstance(BASE_SEED, bool) or not isinstance(BASE_SEED, int):
-        raise ValueError("BASE_SEED must be an integer.")
+    tuning_config = json.loads(config_path.read_text(encoding="utf-8"))
+    expected_config = {
+        "base_seed": config["base_seed"],
+        "structures": config["structures"],
+        "settings": config["settings"],
+        "sample_sizes": config["sample_sizes"],
+        "n_replications": config["replications"],
+        "noise_sd": config["noise_sd"],
+        "test_size": 0.20,
+    }
+    differences = {
+        key: (tuning_config.get(key), expected)
+        for key, expected in expected_config.items()
+        if tuning_config.get(key) != expected
+    }
+    if differences:
+        details = "\n".join(
+            f"  {key}: tuning={actual!r}; main.py={expected!r}"
+            for key, (actual, expected) in differences.items()
+        )
+        raise ValueError(
+            "The existing tuning_config.json does not match main.py:\n"
+            + details
+        )
 
-    # Step 5e: return the full configuration (saved to disk for each scenario).
+    checked_cells = 0
+    expected_ids = None
+
+    for structure in config["structures"]:
+        for setting in config["settings"]:
+            for n in config["sample_sizes"]:
+                label = f"{structure}_{setting}_{int(n)}"
+                cell_dir = tuning_dir / label
+                selected_path = cell_dir / f"{label}_selected.csv"
+                split_path = cell_dir / f"{label}_test_rows.csv"
+
+                for path in (selected_path, split_path):
+                    if not path.is_file():
+                        raise IncompleteTuning(
+                            f"Missing tuning output for {label}: {path}"
+                        )
+
+                selected = pd.read_csv(selected_path)
+                splits = pd.read_csv(split_path)
+
+                for frame, path in (
+                    (selected, selected_path),
+                    (splits, split_path),
+                ):
+                    if "replication" not in frame.columns:
+                        raise ValueError(
+                            f"{path.name} has no 'replication' column."
+                        )
+                    if len(frame) < config["replications"]:
+                        raise IncompleteTuning(
+                            f"{path.name} contains {len(frame)} rows; "
+                            f"main.py requires {config['replications']} "
+                            "(tuning is unfinished)."
+                        )
+                    if len(frame) != config["replications"]:
+                        raise ValueError(
+                            f"{path.name} contains {len(frame)} rows; "
+                            f"main.py requires {config['replications']}."
+                        )
+                    if frame["replication"].isna().any():
+                        raise ValueError(
+                            f"{path.name} contains missing replication IDs."
+                        )
+                    if frame["replication"].duplicated().any():
+                        raise ValueError(
+                            f"{path.name} contains duplicate replication IDs."
+                        )
+
+                selected_ids = set(selected["replication"].astype(int))
+                split_ids = set(splits["replication"].astype(int))
+                if selected_ids != split_ids:
+                    raise ValueError(
+                        f"Replication IDs differ between {selected_path.name} "
+                        f"and {split_path.name}."
+                    )
+
+                if expected_ids is None:
+                    expected_ids = selected_ids
+                elif selected_ids != expected_ids:
+                    raise ValueError(
+                        f"Replication IDs are inconsistent across tuning cells; "
+                        f"problem found in {label}."
+                    )
+
+                checked_cells += 1
+
+    logging.info(
+        "Existing tuning outputs validated: %d design cells, %d replications "
+        "per cell. No tuning scripts were executed.",
+        checked_cells,
+        config["replications"],
+    )
+
+
+def ensure_tuning_available(config: dict[str, Any]) -> None:
+    """
+    Make sure complete tuning results exist for config["replications"].
+
+    Missing or unfinished results: run `python -m simulation.tune_all` (it
+    resumes unfinished work), then validate again. Results that exist but do
+    not match this design raise an error; they are never overwritten.
+    """
+    try:
+        validate_existing_tuning_outputs(config)
+        return
+    except IncompleteTuning as exc:
+        reason = str(exc)
+
+    if not AUTO_RUN_TUNING:
+        raise IncompleteTuning(
+            reason + "\nRun `python -m simulation.tune_all` first, or set "
+            "AUTO_RUN_TUNING = True in main.py."
+        )
+
+    logging.info("=" * 72)
+    logging.info("TUNING RESULTS NOT AVAILABLE: %s", reason)
+    logging.info(
+        "Running simulation.tune_all now for %d replications per cell. "
+        "This can take many hours; if it stops, run main.py again and it "
+        "resumes.", config["replications"],
+    )
+    logging.info("=" * 72)
+
+    result = subprocess.run(
+        [sys.executable, "-m", "simulation.tune_all"],
+        cwd=str(PROJECT_ROOT),
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"simulation.tune_all stopped with exit code {result.returncode}. "
+            "Fix the problem and run main.py again (tuning resumes)."
+        )
+
+    validate_existing_tuning_outputs(config)   # must be complete now
+
+
+def build_config() -> dict[str, Any]:
+    """Build and validate the final design used by tune_all.py and the runner."""
+    if not isinstance(N_REPLICATIONS, int) or N_REPLICATIONS <= 0:
+        raise ValueError("N_REPLICATIONS must be a positive integer.")
+    if STRUCTURES != ["independent", "correlated"]:
+        raise ValueError("STRUCTURES and their order must match tune_all.py.")
+    if SETTINGS != ["S2"]:
+        raise ValueError("SETTINGS must match the tuning design: ['S2'].")
+    if SAMPLE_SIZES != [500, 2500, 5000]:
+        raise ValueError("SAMPLE_SIZES and their order must match tune_all.py.")
+    if BASE_SEED != 42:
+        raise ValueError("BASE_SEED must match tune_all.py (42).")
+    if NOISE_SD != 1.0:
+        raise ValueError("NOISE_SD must match tune_all.py (1.0).")
+    if N_JOBS == 0 or N_JOBS < -1:
+        raise ValueError("N_JOBS must be -1 or a positive integer.")
+
+    if not SCENARIO_SELECTION:
+        raise ValueError("Select at least one PS scenario.")
+    if len(SCENARIO_SELECTION) != len(set(SCENARIO_SELECTION)):
+        raise ValueError("Duplicate scenario IDs were selected.")
+
+    invalid = sorted(set(SCENARIO_SELECTION) - set(SCENARIO_FOLDERS))
+    if invalid:
+        raise ValueError(f"Unknown PS scenario IDs: {invalid}")
+
     return {
         "project_root": str(PROJECT_ROOT),
-        "run_mode": RUN_MODE,
-        **selected,
+        "output_root": str(OUTPUT_ROOT),
+        "structures": list(STRUCTURES),
+        "settings": list(SETTINGS),
+        "sample_sizes": list(SAMPLE_SIZES),
+        "replications": int(N_REPLICATIONS),
         "scenarios": list(SCENARIO_SELECTION),
         "estimators": list(ESTIMATORS),
-        "metrics": list(METRICS),
-        "base_seed": BASE_SEED,
+        "metrics_requested": list(METRICS),
+        "base_seed": int(BASE_SEED),
+        "noise_sd": float(NOISE_SD),
+        "n_jobs": int(N_JOBS),
+        "tuning_directory": str(TUNING_DIR),
         "seed_note": (
-            "Seed set once outside all loops; one generator is reused for "
-            "all replications. Same seed for every scenario run."
+            "Each PS scenario starts from BASE_SEED=42 and uses the same ordered "
+            "design. This reproduces the same generated datasets and splits "
+            "across scenarios, verified by the runner's saved fingerprints."
         ),
-        "n_jobs": N_JOBS,
         "created_at": datetime.now().isoformat(timespec="seconds"),
     }
 
 
-def save_config(config: dict, config_dir: Path) -> Path:
-    """Save the exact configuration for the selected scenario."""
-
-    # Step 5f: write the configuration as a readable JSON file.
+def save_config(config: dict[str, Any], config_dir: Path) -> Path:
     config_file = config_dir / "experiment_config.json"
-
-    with config_file.open("w", encoding="utf-8") as file:
-        json.dump(config, file, indent=4)
-
-    logging.info("Configuration saved to %s", config_file)
-
+    config_file.write_text(
+        json.dumps(config, indent=4),
+        encoding="utf-8",
+    )
+    logging.info("Configuration saved: %s", config_file)
     return config_file
 
 
-# ============================================================
-# 6. CHECK PROJECT FILES
-# ============================================================
-
 def validate_project_paths() -> None:
-    """Check required files before starting the simulations."""
-
-    # Step 6a: files the simulation cannot run without.
     required_files = [
         SIMULATION_DIR / "__init__.py",
         SIMULATION_DIR / "run_monte_carlo.py",
@@ -360,326 +520,259 @@ def validate_project_paths() -> None:
         SIMULATION_DIR / "fit_estimators.py",
         SIMULATION_DIR / "metrics.py",
         MISSPECIFICATION_DIR / "build_ps_scenarios.py",
-        PROJECT_ROOT / "estimators" / "causal_ml" / "_ps_wrapper.py",
     ]
 
-    # Step 6b: stop early, with a clear message, if any file is missing.
-    missing = [
-        str(path)
-        for path in required_files
-        if not path.is_file()
-    ]
-
+    missing = [str(path) for path in required_files if not path.is_file()]
     if missing:
         raise FileNotFoundError(
-            "Required project files were not found:\n  - "
-            + "\n  - ".join(missing)
+            "Required project files are missing:\n  - " + "\n  - ".join(missing)
         )
 
 
 # ============================================================
-# 7. RUN ONE SCENARIO
+# 6. RUN ONE SCENARIO
 # ============================================================
 
 def run_one_scenario(
-    config: dict,
+    config: dict[str, Any],
     scenario_id: str,
-    scenario_name: str,
     scenario_root: Path,
 ):
-    """
-    Run the Monte Carlo simulation for one scenario.
-
-    The runner's RESULTS_DIR is redirected to this scenario's folder.
-    """
-
-    # Step 7a: make sure the project can be imported.
+    """Run one PS scenario using the shared tuning files and exact design."""
     project_path = str(PROJECT_ROOT)
-
     if project_path not in sys.path:
         sys.path.insert(0, project_path)
 
-    # Step 7b: import the module itself so its output directory can be set.
-    runner_module = importlib.import_module(
-        "simulation.run_monte_carlo"
-    )
+    from simulation import run_monte_carlo as runner
 
-    # Step 7c: the runner computes its summary and raw-output paths from
-    # RESULTS_DIR when it is imported, so changing RESULTS_DIR alone is not
-    # enough: redirect every output path to this scenario's folder.
-    for name in ("RESULTS_DIR", "SUMMARY_DIR", "RAW_DIR", "SUMMARY_CSV"):
-        if not hasattr(runner_module, name):
-            raise AttributeError(
-                f"simulation.run_monte_carlo does not expose {name}. "
-                "Please check run_monte_carlo.py and update its "
-                "output-path handling before running this version."
+    required_path_attributes = ("RESULTS_DIR", "SUMMARY_DIR", "RAW_DIR", "SUMMARY_CSV")
+    missing_attributes = [
+        name for name in required_path_attributes if not hasattr(runner, name)
+    ]
+    if missing_attributes:
+        raise AttributeError(
+            "simulation.run_monte_carlo is missing required output-path "
+            f"attributes: {missing_attributes}."
+        )
+
+    # Redirect every output path used by the runner before starting.
+    runner.RESULTS_DIR = scenario_root
+    runner.SUMMARY_DIR = scenario_root / "metrics"
+    runner.RAW_DIR = scenario_root / "raw"
+    runner.SUMMARY_CSV = runner.SUMMARY_DIR / "all_metrics_long.csv"
+
+    runner.SUMMARY_DIR.mkdir(parents=True, exist_ok=True)
+    runner.RAW_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Confirm main.py and tune_all.py are using the same final design.
+    expected_runner_values = {
+        # Replication count is passed directly to run_monte_carlo below.
+        # The runner intentionally has no separate N_REPLICATES constant.
+        "BASE_SEED": config["base_seed"],
+        "NOISE_SD": config["noise_sd"],
+        "SAMPLE_SIZES": config["sample_sizes"],
+        "COVARIATE_SCENARIOS": config["structures"],
+        "OUTCOME_SETTINGS": config["settings"],
+    }
+    for attribute, expected in expected_runner_values.items():
+        actual = getattr(runner, attribute, None)
+        if actual != expected:
+            raise ValueError(
+                f"Runner configuration mismatch for {attribute}: "
+                f"runner={actual!r}, main.py={expected!r}."
             )
 
-    runner_module.RESULTS_DIR = scenario_root
-    runner_module.SUMMARY_DIR = scenario_root / "metrics"
-    runner_module.RAW_DIR = scenario_root / "raw"
-    runner_module.SUMMARY_CSV = (
-        runner_module.SUMMARY_DIR / "all_metrics_long.csv"
-    )
-    runner_module.SUMMARY_DIR.mkdir(parents=True, exist_ok=True)
-    runner_module.RAW_DIR.mkdir(parents=True, exist_ok=True)
-
-    # Step 7d: the scenario ID is the key of SCENARIO_DEFINITIONS.
-    scenario_key = scenario_id
-
-    # Step 7e: record what is about to run.
     logging.info("Scenario ID: %s", scenario_id)
-    logging.info("Resolved scenario: %s", scenario_key)
-    logging.info("Scenario output directory: %s", scenario_root)
+    logging.info("Output folder: %s", scenario_root)
     logging.info("Structures: %s", config["structures"])
     logging.info("Settings: %s", config["settings"])
     logging.info("Sample sizes: %s", config["sample_sizes"])
-    logging.info("Replications: %s", config["replications"])
-    logging.info("Estimators: %s", config["estimators"])
-    logging.info(
-        "Seed (set once, outside all loops): %s", config["base_seed"]
-    )
-    logging.info("Parallel jobs: %s", config["n_jobs"])
+    logging.info("Replications per cell: %s", config["replications"])
+    logging.info("Base seed: %s", config["base_seed"])
+    logging.info("Tuning directory: %s", config["tuning_directory"])
 
-    run_monte_carlo = runner_module.run_monte_carlo
-
-    # Step 7f: run the Monte Carlo study for this one scenario.
-    # random_seed is the SAME fixed BASE_SEED for every scenario. Inside,
-    # run_monte_carlo creates ONE generator before its loops and reuses it for
-    # all replications (nothing is re-seeded), so each replication has new
-    # data and all six estimators see the same dataset.
-    results = run_monte_carlo(
+    return runner.run_monte_carlo(
         sample_sizes=config["sample_sizes"],
         covariate_settings=config["structures"],
         outcome_settings=config["settings"],
         n_replications=config["replications"],
-        misspecification_scenarios=[scenario_key],
+        misspecification_scenarios=[scenario_id],
         random_seed=config["base_seed"],
         n_jobs=config["n_jobs"],
+        noise_sd=config["noise_sd"],
     )
 
-    return results
-
 
 # ============================================================
-# 8. SAVE RESULTS
+# 7. SAVE RESULTS AND PLOTS
 # ============================================================
 
-def save_returned_results(
-    results,
-    metrics_dir: Path,
-) -> Path | None:
-    """Save returned aggregated metrics without deleting prior results."""
-
-    # Step 8a: the runner must return a DataFrame of aggregated metrics.
-    if not isinstance(results, pd.DataFrame):
-        logging.warning(
-            "Runner returned %s instead of a DataFrame. "
-            "No returned metrics were saved by main.py.",
-            type(results).__name__,
+def verify_scenario_outputs(scenario_root: Path) -> Path:
+    """Check that the runner wrote its summary and train/test metric files."""
+    summary_csv = scenario_root / "metrics" / "all_metrics_long.csv"
+    if not summary_csv.is_file():
+        raise FileNotFoundError(
+            "The Monte Carlo runner did not create its expected summary CSV: "
+            f"{summary_csv}"
         )
-        return None
 
-    if results.empty:
-        logging.warning("Runner returned an empty DataFrame.")
-        return None
+    required_dirs = (
+        scenario_root / "metrics" / "cate_train",
+        scenario_root / "metrics" / "cate_test",
+        scenario_root / "metrics" / "propensity_train",
+        scenario_root / "metrics" / "propensity_test",
+    )
+    missing = [str(path) for path in required_dirs if not path.is_dir()]
+    if missing:
+        raise FileNotFoundError(
+            "The runner did not create all required train/test metric folders:\n"
+            + "\n".join(missing)
+        )
+    return summary_csv
 
-    # Step 8b: save the metrics for this scenario only.
-    output_file = metrics_dir / "all_metrics_long.csv"
 
-    # The scenario gets its own file, so other scenarios are unaffected.
-    results.to_csv(output_file, index=False)
+def _has_train_test_metric_folders(results_dir: Path) -> bool:
+    expected = (
+        results_dir / "metrics" / "cate_train",
+        results_dir / "metrics" / "cate_test",
+        results_dir / "metrics" / "propensity_train",
+        results_dir / "metrics" / "propensity_test",
+    )
+    return all(path.is_dir() for path in expected)
 
-    logging.info("Metrics saved to %s", output_file)
 
-    return output_file
+def make_figures(results_dir: Path, figures_dir: Path) -> None:
+    """
+    Draw all charts and tables for one results folder.
 
+    results_dir is either one scenario folder (e.g. S01_correct) or the
+    "combined" folder. plots.py reads the replication-level files in
+        results_dir/metrics/cate_train
+        results_dir/metrics/cate_test
+        results_dir/metrics/propensity_train
+        results_dir/metrics/propensity_test
+    (one row per replication and estimator). It does NOT read
+    all_metrics_long.csv, so we pass the FOLDER, not a CSV path.
 
-# ============================================================
-# 9. CREATE FIGURES
-# ============================================================
-
-def make_figures(
-    summary_csv: Path | None,
-    figures_dir: Path,
-) -> None:
-    """Generate plots without interrupting a completed simulation."""
-
-    # Step 9a: nothing to plot without a metrics file.
-    if summary_csv is None or not summary_csv.is_file():
+    A plotting error is logged but never stops the simulation: the metric
+    files are already saved, and the charts can be redrawn later with
+        python -m simulation.plots --results-dir <folder> --output-dir <folder>\\figures
+    """
+    if not _has_train_test_metric_folders(results_dir):
         logging.warning(
-            "No returned metrics CSV was found. Skipping figure creation."
+            "Skipping plots for %s: expected metric folders were not found "
+            "under metrics/ (cate_train, cate_test, propensity_train, "
+            "propensity_test).",
+            results_dir,
         )
         return
 
-    # Step 9b: draw the figures and tables; a plotting problem must never
-    # destroy finished simulation results.
     try:
         from simulation.plots import make_all_plots
 
-        written = make_all_plots(summary_csv, figures_dir)
-
+        figures_dir.mkdir(parents=True, exist_ok=True)
+        # Pass the results FOLDER (plots.py finds the metric folders itself).
+        written = make_all_plots(results_dir, figures_dir)
         logging.info(
-            "Saved %d figure/table files to %s",
-            len(written),
-            figures_dir,
+            "Plotting completed for %s; %d files written.",
+            results_dir, len(written),
         )
-
     except Exception:
         logging.exception(
-            "Figure creation failed. The metrics CSV, if saved, "
-            "has been retained."
+            "Plot generation failed for %s; metrics are retained.", results_dir
         )
 
 
 # ============================================================
-# 10. COMBINE SCENARIOS
+# 8. COMBINE FINISHED SCENARIOS
 # ============================================================
 
 def combine_scenario_results() -> Path | None:
-    """
-    Combine every finished scenario into one metrics file and make the
-    cross-scenario figures (for example the change in RMSE versus S01).
-
-    Scenarios are run one at a time, so this step reads whatever scenario
-    folders already exist and needs at least two of them.
-    """
-
-    # Step 10a: collect the metrics of every finished scenario.
+    """Combine replication-level summaries and metric files across scenarios."""
     frames = []
+    included_scenarios = []
 
-    for folder_name in SCENARIO_FOLDERS.values():
-        csv_path = OUTPUT_ROOT / folder_name / "metrics" / "all_metrics_long.csv"
+    combined_dir = OUTPUT_ROOT / "combined"
+    combined_metrics = combined_dir / "metrics"
+    combined_metrics.mkdir(parents=True, exist_ok=True)
 
-        if csv_path.is_file():
-            frames.append(pd.read_csv(csv_path))
+    metric_subfolders = (
+        "cate_train",
+        "cate_test",
+        "propensity_train",
+        "propensity_test",
+    )
+    for subfolder in metric_subfolders:
+        (combined_metrics / subfolder).mkdir(parents=True, exist_ok=True)
 
-    # Step 10b: a comparison needs at least two scenarios.
-    if len(frames) < 2:
-        logging.info(
-            "Fewer than two finished scenarios; skipping combined results."
-        )
+    for scenario_id, folder_name in SCENARIO_FOLDERS.items():
+        scenario_root = OUTPUT_ROOT / folder_name
+        csv_path = scenario_root / "metrics" / "all_metrics_long.csv"
+        if not csv_path.is_file():
+            continue
+
+        try:
+            frame = pd.read_csv(csv_path)
+        except Exception:
+            logging.exception("Could not read scenario metrics: %s", csv_path)
+            continue
+
+        if frame.empty:
+            logging.warning("Empty scenario summary: %s", csv_path)
+            continue
+
+        if "misspecification" not in frame.columns:
+            frame["misspecification"] = scenario_id
+        elif frame["misspecification"].isna().all():
+            frame["misspecification"] = scenario_id
+
+        frames.append(frame)
+        included_scenarios.append(scenario_id)
+
+        # Copy each replication-level metric file into the corresponding
+        # combined folder. Filenames already include the PS scenario ID.
+        for subfolder in metric_subfolders:
+            source_dir = scenario_root / "metrics" / subfolder
+            if not source_dir.is_dir():
+                continue
+            for source_file in source_dir.glob("*.csv"):
+                destination = combined_metrics / subfolder / source_file.name
+                shutil.copy2(source_file, destination)
+
+    if not frames:
+        logging.warning("No completed scenario summaries were found to combine.")
         return None
 
-    # Step 10c: write the combined metrics file.
-    combined_dir = OUTPUT_ROOT / "combined"
-    (combined_dir / "metrics").mkdir(parents=True, exist_ok=True)
+    combined_csv = combined_metrics / "all_metrics_long.csv"
+    pd.concat(frames, ignore_index=True, sort=False).to_csv(
+        combined_csv, index=False
+    )
 
-    combined_csv = combined_dir / "metrics" / "all_metrics_long.csv"
+    logging.info(
+        "Combined replication-level results saved: %s (scenarios: %s)",
+        combined_csv,
+        included_scenarios,
+    )
 
-    pd.concat(frames, ignore_index=True).to_csv(combined_csv, index=False)
-
-    logging.info("Combined metrics saved to %s", combined_csv)
-
-    # Step 10d: cross-scenario figures and tables.
-    make_figures(combined_csv, combined_dir / "figures")
-
+    make_figures(combined_dir, combined_dir / "figures")
     return combined_csv
 
 
 # ============================================================
-# 11. MAIN
+# 9. MAIN
 # ============================================================
 
-def run_pilot_if_needed() -> None:
-    """Run the pilot tuning before the main study, when it is needed.
-
-    Purpose: the main run reads its forest settings from tuned_settings.json.
-    This step creates that file automatically so you do not have to start the
-    pilot by hand. STRUCTURES, SETTINGS and SAMPLE_SIZES from this file are
-    passed to the pilot, so the two always cover the same design cells.
-    """
-    # Step 10a: respect the switch.
-    if PILOT_MODE == "never":
-        logging.info("Pilot tuning skipped (PILOT_MODE = never).")
-        return
-
-    # Step 10b: make the project importable and load the pilot module.
-    project_path = str(PROJECT_ROOT)
-    if project_path not in sys.path:
-        sys.path.insert(0, project_path)
-    pilot = importlib.import_module("simulation.pilot_tuning")
-
-    # Step 10c: tell the pilot which design cells the main study will use.
-    pilot.STRUCTURES = list(STRUCTURES)
-    pilot.SETTINGS = list(SETTINGS)
-    pilot.SAMPLE_SIZES = list(SAMPLE_SIZES)
-
-    # Step 10d: with "if_missing", reuse an existing file that covers every cell.
-    settings_file = pilot.OUTPUT_DIR / "tuned_settings.json"
-    if PILOT_MODE == "if_missing" and settings_file.is_file():
-        saved = json.loads(settings_file.read_text(encoding="utf-8"))["settings"]
-        needed = [
-            pilot.cell_key(structure, setting, n)
-            for structure in STRUCTURES
-            for setting in SETTINGS
-            for n in SAMPLE_SIZES
-        ]
-        missing = [key for key in needed if key not in saved]
-        if not missing:
-            logging.info("Pilot settings found; pilot not repeated: %s",
-                         settings_file)
-            return
-        logging.info("Pilot file lacks cells %s; running the pilot again.",
-                     missing)
-
-    # Step 10e: run the pilot (takes a while; it prints its own progress).
-    logging.info("Running pilot tuning first (separate seed %s)...",
-                 pilot.PILOT_SEED)
-    pilot.main()
-    logging.info("Pilot tuning finished.")
-
-
-def print_pilot_settings() -> None:
-    """Print the forest settings the main run will use, before it starts.
-
-    Purpose: you can see (and record in the log) exactly which trees, leaf size
-    and features-per-split every design cell uses. Cells that belong to this
-    run (STRUCTURES x SETTINGS x SAMPLE_SIZES) are marked with ">".
-    """
-    # Step 10f: find the pilot file (written by simulation/pilot_tuning.py).
-    settings_file = PROJECT_ROOT / "results" / "pilot_tuning" / "tuned_settings.json"
-    if not settings_file.is_file():
-        logging.info("No pilot settings file found at %s", settings_file)
-        return
-
-    saved = json.loads(settings_file.read_text(encoding="utf-8"))
-    cells = saved["settings"]
-    meta = saved.get("meta", {})
-
-    # Step 10g: cells that this run will use.
-    used = {
-        f"{structure}_{setting}_{int(n)}"
-        for structure in STRUCTURES
-        for setting in SETTINGS
-        for n in SAMPLE_SIZES
-    }
-
-    # Step 10h: print one line per cell.
-    logging.info("-" * 65)
-    logging.info("FOREST SETTINGS FROM THE PILOT (used by all six estimators)")
-    logging.info("Pilot: %s replications per cell, seed %s, rule: %s",
-                 meta.get("pilot_replications", "?"), meta.get("pilot_seed", "?"),
-                 meta.get("selection_rule", "?"))
-    logging.info("  %-24s %6s %17s %13s", "cell", "trees",
-                 "min_samples_leaf", "max_features")
-    for key, values in cells.items():
-        mark = ">" if key in used else " "
-        logging.info("%s %-24s %6s %17s %13s", mark, key,
-                     values["n_estimators"], values["min_samples_leaf"],
-                     values["max_features"])
-    logging.info("(> = cells used in this run)")
-    logging.info("-" * 65)
-
-
 def main() -> None:
-    # Step 11a: build and validate the configuration, check the files.
     config = build_config()
     validate_project_paths()
 
+    # Check the tuning script settings, then make sure complete tuning results
+    # exist (tune_all is run automatically only if they are missing/unfinished).
+    validate_tuning_script_replications(config["replications"])
+    ensure_tuning_available(config)
+
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
 
-    # Step 11b: terminal logging for the start-up messages.
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(message)s",
@@ -687,118 +780,77 @@ def main() -> None:
         force=True,
     )
 
-    logging.info("=" * 65)
+    logging.info("=" * 72)
     logging.info("CATE PROPENSITY-SCORE MISSPECIFICATION STUDY")
-    logging.info("=" * 65)
-    logging.info("Run mode: %s", RUN_MODE)
-    logging.info("Selected scenarios: %s", SCENARIO_SELECTION)
-    logging.info("Estimators: %s", ESTIMATORS)
-    logging.info("Seed set once, outside all loops: %s", BASE_SEED)
+    logging.info("=" * 72)
+    logging.info("Scenarios: %s", config["scenarios"])
+    logging.info("Structures: %s", config["structures"])
+    logging.info("Settings: %s", config["settings"])
+    logging.info("Sample sizes: %s", config["sample_sizes"])
+    logging.info("Replications per cell: %s", config["replications"])
+    logging.info("Base seed: %s", config["base_seed"])
+    logging.info("Noise SD: %s", config["noise_sd"])
+    logging.info("Workers: %s", config["n_jobs"])
+    logging.info(
+        "Tuning results: %s",
+        Path(config["tuning_directory"]),
+    )
 
-    # Step 11b-2: choose the forest settings (pilot) before any scenario runs.
-    run_pilot_if_needed()
-
-    # Step 11b-2b: print the chosen settings before any scenario starts.
-    print_pilot_settings()
-
-    # Step 11b-3: with PILOT_ONLY = True, stop here: only the pilot was run.
-    if PILOT_ONLY:
-        logging.info("PILOT_ONLY = True: pilot finished, scenarios not run. "
-                     "Outputs are in results/pilot_tuning.")
-        return
-
-    # Step 11c: run each selected scenario separately. The seed is NOT
-    # changed between scenarios, so every scenario sees the same datasets.
     for scenario_id in config["scenarios"]:
-        # Descriptive folder name for this scenario.
         scenario_name = SCENARIO_FOLDERS[scenario_id]
-
-        # Ensure the folder name is a simple directory name.
-        scenario_name = Path(scenario_name).name
-
         folders = create_scenario_directories(scenario_name)
-
         configure_logging(folders["logs"])
 
         logging.info("")
-        logging.info("#" * 65)
-        logging.info("STARTING SCENARIO: %s", scenario_name)
-        logging.info("#" * 65)
+        logging.info("#" * 72)
+        logging.info("STARTING SCENARIO: %s (%s)", scenario_name, scenario_id)
+        logging.info("#" * 72)
 
-        # Step 11d: save this scenario's configuration.
         scenario_config = {
             **config,
             "scenarios": [scenario_id],
             "resolved_scenario": scenario_name,
-            "output_root": str(folders["root"]),
+            "scenario_output": str(folders["root"]),
         }
-
         save_config(scenario_config, folders["config"])
 
-        # Record the computer, Python, package versions and settings used.
         try:
             from simulation.run_details import record_run_details
-
             record_run_details(folders["config"], scenario_config)
         except Exception:
-            logging.exception("Could not record run details (run continues).")
+            logging.exception("Run-details recording failed; continuing.")
 
-        scenario_started = time.time()
-
+        started = time.time()
         try:
-            # Step 11e: run the Monte Carlo study for this scenario.
-            results = run_one_scenario(
+            # Each scenario starts with the same BASE_SEED and identical
+            # design order. The runner verifies dataset and split fingerprints
+            # against tune_all.py's saved tuning/split records.
+            run_one_scenario(
                 config=scenario_config,
                 scenario_id=scenario_id,
-                scenario_name=scenario_name,
                 scenario_root=folders["root"],
             )
 
-            # Step 11f: save its metrics and draw its figures.
-            summary_csv = save_returned_results(
-                results,
-                folders["metrics"],
-            )
+            summary_csv = verify_scenario_outputs(folders["root"])
+            make_figures(folders["root"], folders["figures"])
 
-            make_figures(
+            elapsed_minutes = (time.time() - started) / 60
+            logging.info(
+                "SCENARIO COMPLETED: %s; elapsed=%.1f minutes; CSV=%s",
+                scenario_name,
+                elapsed_minutes,
                 summary_csv,
-                folders["figures"],
             )
-
-            elapsed = time.time() - scenario_started
-            logging.info(
-                "SCENARIO COMPLETED: %s (time this session: %.0f min)",
-                scenario_name,
-                elapsed / 60,
-            )
-            logging.info(
-                "Outputs saved under: %s",
-                folders["root"],
-            )
-
         except Exception:
-            logging.exception(
-                "SCENARIO FAILED: %s. "
-                "Previously saved scenario folders are retained.",
-                scenario_name,
-            )
+            logging.exception("SCENARIO FAILED: %s", scenario_name)
             raise
 
-    # Step 11g: combine all finished scenarios for the cross-scenario figures.
-    combine_scenario_results()
+    combined_csv = combine_scenario_results()
+    logging.info("Combined CSV: %s", combined_csv)
 
-    # Step 11h: collect the timing of all finished scenarios into one table
-    # (results\\main_experiments\\combined\\timing_summary.csv).
-    try:
-        from simulation.timing_report import main as timing_report
-
-        timing_report()
-    except Exception:
-        logging.exception("Could not build the timing report (run is fine).")
-
-    logging.info("=" * 65)
+    logging.info("=" * 72)
     logging.info("ALL SELECTED SCENARIOS COMPLETED")
-    logging.info("=" * 65)
+    logging.info("=" * 72)
 
 
 if __name__ == "__main__":

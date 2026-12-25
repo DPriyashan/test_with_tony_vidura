@@ -21,59 +21,6 @@ Interface expected by run_monte_carlo.py:
     fit_all_estimators(X, D, Y, ps_hat, random_state, scenario)
 where `scenario` is a key of SCENARIO_DEFINITIONS in
 misspecification/build_ps_scenarios.py (e.g. "S02" or "S04_1").
-
-WHERE TO SAVE IT
-----------------
-    project_root/simulation/fit_estimators.py
-
-NOTE: the first lines of this docstring say "four estimators"; the file now
-fits SIX (AIPW, X-, R-, DR-Learner, Causal Forest, Double ML).
-
-PURPOSE
--------
-The bridge between the simulation and the estimators. For ONE replicate it
-builds every estimator with the same settings, fits it, and returns each
-estimator's CATE estimate for every person. It also checks that the scenario
-definitions in two files agree, and times each estimator.
-
-HOW INPUTS ARRIVE
------------------
-run_monte_carlo.run_one_replicate passes:
-    X             covariates X1-X12 (DataFrame)
-    D, Y          treatment (0/1) and observed outcome
-    ps_hat        estimated propensity score for the scenario (used by AIPW)
-    random_state  the replication's fit seed
-    scenario      scenario ID, e.g. "S02"
-    forest_params tuned n_estimators / min_samples_leaf / max_features
-The true PS and true CATE never come in here.
-
-HOW IT CONNECTS TO THE OTHER SCRIPTS
-------------------------------------
-  Called by   simulation/run_monte_carlo.py (run_one_replicate)
-  Calls       estimators/classical/aipw.py        estimate_aipw
-              estimators/causal_ml/x_learner.py, r_learner.py, dr_learner.py,
-              causal_forest.py, double_ml.py      the five learner classes
-                                                  (each: fit(X, D, Y), predict_cate(X))
-  Checks      estimators/causal_ml/_ps_wrapper.py (PS_SCENARIOS, MODEL_CLASS_BY_SCENARIO)
-              against misspecification/build_ps_scenarios.py
-              (SCENARIO_DEFINITIONS, working_ps_terms); stops if they differ.
-  Result goes to   run_monte_carlo.py, then metrics.py (compared with CATE_true).
-
-WHAT THIS CODE DOES NOT DO
---------------------------
-  * It does not compute metrics, generate data, or tune hyperparameters.
-  * It does not choose the PS scenario or estimate ps_hat (run_monte_carlo.py does).
-  * The causal-ML learners do not reuse ps_hat: each fits its own PS model.
-  * Confidence intervals are off in the main study (ci_native / ci_bootstrap
-    are switched off in run_monte_carlo.py).
-
-FUNCTION MAP
-------------
-  _scenario_terms      PS terms for a scenario, checked against _ps_wrapper.py
-  _prepare_covariates  turns X into a validated DataFrame
-  _aipw_cate           runs AIPW and returns its CATE per row
-  _bootstrap_interval  optional bootstrap confidence interval (not used by default)
-  fit_all_estimators   fits the six estimators, times them, returns the CATEs
 """
 
 from pathlib import Path
@@ -206,7 +153,7 @@ def _prepare_covariates(X):
 # AIPW adapter
 # ---------------------------------------------------------------------
 
-def _aipw_cate(X_df, D, Y, ps_hat, seed, forest_params=None):
+def _aipw_cate(X_df, D, Y, ps_hat, seed, forest_params=None, X_new=None):
     """
     Run estimate_aipw and return one CATE estimate per row.
 
@@ -218,7 +165,7 @@ def _aipw_cate(X_df, D, Y, ps_hat, seed, forest_params=None):
     data["Y"] = Y
     data["e_hat"] = ps_hat
 
-    results, _ = estimate_aipw(
+    results, summary = estimate_aipw(
         data,
         covariate_cols=OUTCOME_FEATURES,
         treatment_col="D",
@@ -226,10 +173,12 @@ def _aipw_cate(X_df, D, Y, ps_hat, seed, forest_params=None):
         propensity_col="e_hat",
         random_state=seed,
         n_jobs=1,  # the runner already parallelises across replicates
+        new_data=X_new,   # optional test people (predicted by one final forest)
         **{"n_estimators": 100, **(forest_params or {})},
     )
 
-    return results["aipw_cate_hat"].to_numpy(dtype=float)
+    cate = results["aipw_cate_hat"].to_numpy(dtype=float)
+    return cate, summary.get("cate_hat_new")
 
 
 # ---------------------------------------------------------------------
@@ -270,7 +219,7 @@ def _bootstrap_interval(make_learner, X_df, D, Y, n_boot, alpha, seed):
 # Fit all estimators for one replicate
 # ---------------------------------------------------------------------
 
-def fit_all_estimators(
+def _fit_all_core(
     X,
     D,
     Y,
@@ -282,6 +231,8 @@ def fit_all_estimators(
     ci_native=False,
     forest_params=None,
     timings=None,
+    X_test=None,
+    test_predictions=None,
 ):
     """
     Fit AIPW, X-, R-, DR-Learner, Causal Forest and Double ML for one replicate.
@@ -325,6 +276,15 @@ def fit_all_estimators(
         took ({"AIPW": 1.2, "X-Learner": 3.4, ...}; includes its own
         propensity-model fit). Does not change the returned values.
 
+    X_test : array-like or pandas.DataFrame or None
+        Covariates of held-out (test) people. The estimators are fitted on X
+        only; when X_test is given, each estimator also predicts the CATE of
+        these people.
+    test_predictions : dict or None
+        Filled with {estimator: CATE predictions for X_test} when X_test is
+        given. (An output argument, like `timings`, so the return value of
+        this function does not change.)
+
     Returns
     -------
     dict[str, numpy.ndarray]
@@ -366,12 +326,18 @@ def fit_all_estimators(
 
     results = {}
 
+    # Test people (optional). Same column preparation as the training people.
+    X_test_df = _prepare_covariates(X_test) if X_test is not None else None
+    test_out = {}
+
     # ---- AIPW: uses the supplied scenario PS --------------------------
 
     forest_params = dict(forest_params or {})
 
     _t0 = time.perf_counter()
-    results["AIPW"] = _aipw_cate(X_df, D, Y, ps_hat, seed, forest_params)
+    results["AIPW"], test_out["AIPW"] = _aipw_cate(
+        X_df, D, Y, ps_hat, seed, forest_params, X_new=X_test_df
+    )
     if timings is not None:
         timings["AIPW"] = time.perf_counter() - _t0
 
@@ -414,6 +380,10 @@ def fit_all_estimators(
 
         results[est_name] = learner.predict_cate(X_df)
 
+        # Held-out people: the already-fitted learner predicts them.
+        if X_test_df is not None:
+            test_out[est_name] = learner.predict_cate(X_test_df)
+
         if timings is not None:
             timings[est_name] = time.perf_counter() - _t0
 
@@ -436,7 +406,54 @@ def fit_all_estimators(
 
     ordered = {name: results[name] for name in ESTIMATOR_NAMES}
 
+    # Hand the test predictions back through the output argument.
+    if X_test_df is not None and test_predictions is not None:
+        for name in ESTIMATOR_NAMES:
+            values = np.asarray(test_out[name], dtype=float).ravel()
+            if len(values) != len(X_test_df) or not np.all(np.isfinite(values)):
+                raise ValueError(f"{name} returned bad test predictions.")
+            test_predictions[name] = values
+
     if ci_bootstrap > 0 or ci_native:
         return ordered, intervals
 
     return ordered
+
+
+def fit_all_estimators(
+    X_train,
+    D_train,
+    Y_train,
+    ps_hat_train,
+    X_test,
+    random_state=None,
+    scenario="S01",
+    forest_params=None,
+    timings=None,
+):
+    """Fit the six estimators on the TRAINING people only.
+
+    Returns {"train": {estimator: CATE for the training people},
+             "test":  {estimator: CATE for the held-out test people}}.
+    The test people are never used for fitting. ps_hat_train is the
+    propensity score of the training people (used by AIPW). Confidence
+    intervals are switched off in the main study.
+    """
+    test_predictions = {}
+    train_predictions = _fit_all_core(
+        X=X_train,
+        D=D_train,
+        Y=Y_train,
+        ps_hat=ps_hat_train,
+        random_state=random_state,
+        scenario=scenario,
+        ci_bootstrap=0,
+        ci_native=False,
+        forest_params=forest_params,
+        timings=timings,
+        X_test=X_test,
+        test_predictions=test_predictions,
+    )
+    if isinstance(train_predictions, tuple):      # (results, intervals)
+        train_predictions = train_predictions[0]
+    return {"train": dict(train_predictions), "test": test_predictions}
