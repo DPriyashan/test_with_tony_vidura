@@ -1,0 +1,39 @@
+{
+  "base_seed": 42,
+  "structures": [
+    "independent",
+    "correlated"
+  ],
+  "settings": [
+    "S2"
+  ],
+  "sample_sizes": [
+    500,
+    2500,
+    5000
+  ],
+  "n_replications": 100,
+  "noise_sd": 1.0,
+  "test_size": 0.2,
+  "split": "stratified on treatment, simulation/split.py make_split",
+  "cv_folds": 5,
+  "grid": {
+    "n_estimators": [
+      10,
+      50,
+      100,
+      200
+    ],
+    "min_samples_leaf": [
+      3,
+      10,
+      30
+    ],
+    "max_features": [
+      0.35,
+      0.7,
+      1.0
+    ]
+  },
+  "selection_rule": "lowest mean CV-MSE; exact ties resolved by grid order"
+}
