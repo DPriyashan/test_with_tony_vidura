@@ -91,7 +91,7 @@ SAMPLE_SIZES = [500, 2500, 5000]            # Total sample size in each dataset.
 # --------------------------- Simulation control -----------------------------
 NOISE_SD = 1.0       # Standard deviation of the outcome error term.
 BASE_SEED = 42       # Must match the main Monte Carlo run's seed and RNG order.
-N_REPLICATIONS = 20 # Datasets per design cell. USE 1000 FOR THE FINAL RUN, and
+N_REPLICATIONS = 1000  # Datasets per design cell. USE 1000 FOR THE FINAL RUN, and
                      # the same number in the main run (the data stream depends on it).
 
 # ------------------------ Which cells THIS computer tunes -------------------

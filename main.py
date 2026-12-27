@@ -111,7 +111,7 @@ SAMPLE_SIZES = [500, 2500, 5000]
 # tuning files against this value, and stops if they differ.
 # (If tuning results are missing, main.py runs tune_all itself; see
 # AUTO_RUN_TUNING below.)
-N_REPLICATIONS = 100
+N_REPLICATIONS =1000
 TUNING_DIR = PROJECT_ROOT / "results" / f"tuning_reps{N_REPLICATIONS}"
 BASE_SEED = 42
 NOISE_SD = 1.0
